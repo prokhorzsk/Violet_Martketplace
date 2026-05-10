@@ -47,30 +47,7 @@
             <div class="tab-content">
                 <div id="search" class="tab-pane active">
                     <section class="market-shell">
-                        <div class="search-toolbar">
-                            <button id="searchOpenBtn" class="search-trigger" type="button">
-                                <span class="search-trigger-badge">
-                                    <span class="brand-dot brand-dot-blue"></span>
-                                    <span class="brand-dot brand-dot-green"></span>
-                                    <span class="brand-dot brand-dot-red"></span>
-                                    <span class="brand-dot brand-dot-purple"></span>
-                                </span>
-                                <span id="searchTriggerLabel">Поиск объявлений</span>
-                            </button>
-                            <button id="openFiltersBtn" class="filter-trigger" type="button" aria-label="Открыть фильтры">⚙️</button>
-                        </div>
-
-                        <section class="categories-showcase">
-                            <div class="section-divider compact">
-                                <div>
-                                    <p class="section-kicker">Категории</p>
-                                    <h3>Все категории</h3>
-                                </div>
-                            </div>
-                            <div id="categoryShowcase" class="category-showcase-grid"></div>
-                        </section>
-
-                        <section class="promo-banner">
+                        <section id="promoBannerSection" class="promo-banner">
                             <div class="promo-copy">
                                 <p class="promo-label">Marketplace</p>
                                 <h2>Покупайте и продавайте по всей Черногории</h2>
@@ -81,6 +58,55 @@
                                 <span class="promo-shape promo-shape-green"></span>
                                 <span class="promo-shape promo-shape-orange"></span>
                             </div>
+                        </section>
+
+                        <div class="search-toolbar">
+                            <div class="search-trigger">
+                                <span class="search-trigger-badge">
+                                    <span class="brand-dot brand-dot-blue"></span>
+                                    <span class="brand-dot brand-dot-green"></span>
+                                    <span class="brand-dot brand-dot-red"></span>
+                                    <span class="brand-dot brand-dot-purple"></span>
+                                </span>
+                                <input
+                                    id="searchTriggerInput"
+                                    class="search-trigger-input"
+                                    type="text"
+                                    placeholder="Поиск объявлений"
+                                    autocomplete="off"
+                                >
+                                <button id="searchSubmitInlineBtn" class="search-submit-inline hidden" type="button" aria-label="Найти">→</button>
+                            </div>
+                            <button id="openFiltersBtn" class="filter-trigger" type="button" aria-label="Открыть фильтры">⚙️</button>
+                        </div>
+
+                        <section id="categoriesShowcaseSection" class="categories-showcase">
+                            <div class="section-divider compact">
+                                <div>
+                                    <p class="section-kicker">Категории</p>
+                                    <h3>Категории</h3>
+                                </div>
+                            </div>
+                            <div id="categoryShowcase" class="category-showcase-grid"></div>
+                        </section>
+
+                        <section id="categoryLandingSection" class="category-landing hidden">
+                            <div class="category-landing-header">
+                                <button type="button" class="category-back-btn" onclick="closeCategoryLanding()">←</button>
+                                <div>
+                                    <p class="section-kicker">Категория</p>
+                                    <h2 id="categoryLandingTitle">Категория</h2>
+                                </div>
+                            </div>
+                            <div id="categorySubcategoryGrid" class="category-landing-grid"></div>
+
+                            <div class="section-divider compact">
+                                <div>
+                                    <p class="section-kicker">Подборка</p>
+                                    <h3 id="categoryRecommendationsTitle">Рекомендации</h3>
+                                </div>
+                            </div>
+                            <div id="categoryRecommendations" class="items-grid"></div>
                         </section>
 
                         <section id="searchResultsSection" class="results-section hidden">
@@ -94,14 +120,16 @@
                         </section>
                     </section>
 
-                    <section class="section-divider">
-                        <div>
-                            <p class="section-kicker">Подборка</p>
-                            <h3>Рекомендуемые объявления</h3>
-                        </div>
-                    </section>
+                    <section id="homeRecommendationsBlock">
+                        <section class="section-divider">
+                            <div>
+                                <p class="section-kicker">Подборка</p>
+                                <h3>Рекомендуемые объявления</h3>
+                            </div>
+                        </section>
 
-                    <div id="randomListings" class="items-grid"></div>
+                        <div id="randomListings" class="items-grid"></div>
+                    </section>
                 </div>
 
                 <div id="listings" class="tab-pane hidden">
@@ -145,6 +173,28 @@
                             <input type="file" id="imageInput" accept="image/*" multiple style="display:none;">
                             <div id="imagePreview" class="image-preview"></div>
                             <button type="submit" class="btn btn-primary btn-block">Опубликовать товар</button>
+                            <div class="promotion-inline-panel promotion-inline-panel-muted">
+                                <h4>Продвижение на первую линию</h4>
+                                <p>После публикации товара здесь появятся кнопки оплаты продвижения: 1 день — 100 ⭐, 3 дня — 150 ⭐, 7 дней — 250 ⭐.</p>
+                            </div>
+                            <div id="postPublishPromotionPanel" class="promotion-inline-panel hidden">
+                                <h4>Товар опубликован. Продвинуть на первую линию</h4>
+                                <p id="postPublishPromotionInfo" class="info-text"></p>
+                                <div class="promotion-plan-list">
+                                    <button type="button" class="promotion-plan-card" onclick="startPublishedListingPromotion('day')">
+                                        <strong>1 день</strong>
+                                        <span>100 ⭐</span>
+                                    </button>
+                                    <button type="button" class="promotion-plan-card" onclick="startPublishedListingPromotion('three_days')">
+                                        <strong>3 дня</strong>
+                                        <span>150 ⭐</span>
+                                    </button>
+                                    <button type="button" class="promotion-plan-card" onclick="startPublishedListingPromotion('week')">
+                                        <strong>7 дней</strong>
+                                        <span>250 ⭐</span>
+                                    </button>
+                                </div>
+                            </div>
                         </form>
                         </div>
                     </div>
@@ -191,25 +241,8 @@
                     <div id="adForm" class="form-section hidden">
                         <div class="form-shell">
                         <h3>Разместить рекламу (платно)</h3>
-                        <p class="info-text">Цена: 9.99 EUR на 30 дней | Для оплаты свяжитесь с @helionstudio</p>
-                        <form class="listing-form">
-                            <div class="form-group">
-                                <label>Название рекламы</label>
-                                <input type="text" placeholder="Название вашей рекламы" maxlength="100" required>
-                            </div>
-                            <div class="form-group">
-                                <label>Описание</label>
-                                <textarea placeholder="Подробно опишите предложение" maxlength="500"></textarea>
-                            </div>
-                            <button type="button" class="btn btn-secondary btn-block" onclick="document.getElementById('adImageInput').click()">+ Добавить изображение</button>
-                            <input type="file" id="adImageInput" accept="image/*" style="display:none;">
-                            <div id="adImagePreview" class="image-preview"></div>
-                            <div class="form-group">
-                                <label>Контакт (@helionstudio)</label>
-                                <p class="contact-info">Для оплаты и публикации рекламы свяжитесь с: @helionstudio</p>
-                            </div>
-                            <button type="submit" class="btn btn-primary btn-block">Отправить заявку на рекламу</button>
-                        </form>
+                        <p class="info-text">Для размещения рекламы напишите администратору. Я помогу согласовать формат, цену и запуск.</p>
+                        <button type="button" class="btn btn-primary btn-block" onclick="openSupportChat()">Связаться с админом</button>
                         </div>
                     </div>
                 </div>
@@ -367,8 +400,19 @@
                     </div>
                 </div>
 
-                <button id="searchBtn" class="btn btn-primary btn-block">Показать объявления</button>
+                <button id="searchBtn" type="button" class="btn btn-primary btn-block">Применить фильтры</button>
             </div>
+        </div>
+    </div>
+
+    <div id="categoryExplorerModal" class="modal hidden">
+        <div class="modal-content modal-large category-explorer-modal">
+            <button class="modal-close" onclick="closeCategoryExplorerModal()">✕</button>
+            <div class="category-explorer-header">
+                <p class="section-kicker">Категории</p>
+                <h2>Все категории</h2>
+            </div>
+            <div id="categoryExplorerContent" class="category-explorer-content"></div>
         </div>
     </div>
 
