@@ -38,19 +38,13 @@
                 </div>
             </header>
 
-            <nav class="tabs">
-                <button class="tab active" data-tab="search">Лента</button>
-                <button class="tab" data-tab="listings">Разместить объявление</button>
-                <button class="tab" data-tab="my-items">Мои объявления</button>
-            </nav>
-
             <div class="tab-content">
                 <div id="search" class="tab-pane active">
                     <section class="market-shell">
                         <section id="promoBannerSection" class="promo-banner">
                             <div class="promo-copy">
                                 <h2>Покупайте и продавайте по всей Черногории</h2>
-                                <p>Недвижимость, авто, услуги и подработка в привычном формате объявлений. <button type="button" class="rules-link" onclick="openPlatformRulesModal()">Подробнее о правилах платформы</button></p>
+                                <p class="promo-rules-line">Недвижимость, авто, услуги и подработка в привычном формате объявлений. <button type="button" class="rules-link" onclick="openPlatformRulesModal()">Подробнее о правилах платформы</button></p>
                             </div>
                         </section>
 
@@ -81,12 +75,6 @@
                         </div>
 
                         <section id="categoriesShowcaseSection" class="categories-showcase">
-                            <div class="section-divider compact">
-                                <div>
-                                    <p class="section-kicker">Категории</p>
-                                    <h3>Категории</h3>
-                                </div>
-                            </div>
                             <div id="categoryShowcase" class="category-showcase-grid"></div>
                         </section>
 
@@ -94,18 +82,11 @@
                             <div class="category-landing-header">
                                 <button type="button" class="category-back-btn" onclick="closeCategoryLanding()">←</button>
                                 <div>
-                                    <p class="section-kicker">Категория</p>
                                     <h2 id="categoryLandingTitle">Категория</h2>
                                 </div>
                             </div>
                             <div id="categorySubcategoryGrid" class="category-landing-grid"></div>
-
-                            <div class="section-divider compact">
-                                <div>
-                                    <p class="section-kicker">Подборка</p>
-                                    <h3 id="categoryRecommendationsTitle">Рекомендации</h3>
-                                </div>
-                            </div>
+                            <h3 id="categoryRecommendationsTitle" class="category-recommendations-title" aria-hidden="true"></h3>
                             <div id="categoryRecommendations" class="items-grid"></div>
                         </section>
 
@@ -133,6 +114,7 @@
                                     <p class="section-kicker">Результаты</p>
                                     <h3 id="searchResultsTitle">Найденные объявления</h3>
                                 </div>
+                                <button id="resetSearchResultsBtn" type="button" class="reset-results-btn hidden" onclick="resetSearchResults()">Сбросить</button>
                             </div>
                             <div id="searchResults" class="items-grid"></div>
                         </section>
@@ -141,7 +123,6 @@
                     <section id="homeRecommendationsBlock">
                         <section class="section-divider">
                             <div>
-                                <p class="section-kicker">Подборка</p>
                                 <h3>Рекомендуемые объявления</h3>
                             </div>
                         </section>
@@ -276,6 +257,12 @@
                     <div id="myItems" class="items-grid"></div>
                 </div>
             </div>
+
+            <nav class="tabs footer-tabs">
+                <button class="tab active" data-tab="search">Лента</button>
+                <button class="tab" data-tab="listings">Разместить объявление</button>
+                <button class="tab" data-tab="my-items">Мои объявления</button>
+            </nav>
         </div>
     </div>
 
@@ -410,9 +397,33 @@
             <h2>Модерация объявления</h2>
             <p id="adminModerationInfo" class="info-text"></p>
             <div class="moderation-actions">
+                <button type="button" class="btn btn-primary btn-block" onclick="openAdminSeedReviewModal()">Добавить отзыв</button>
                 <button type="button" class="btn btn-danger btn-block" onclick="adminDeleteSelectedItem(false)">Удалить</button>
                 <button type="button" class="btn btn-danger btn-block" onclick="adminDeleteSelectedItem(true)">Удалить и забанить пользователя</button>
             </div>
+        </div>
+    </div>
+
+    <div id="adminSeedReviewModal" class="modal hidden">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeAdminSeedReviewModal()">✕</button>
+            <h2>Добавить отзыв</h2>
+            <p id="adminSeedReviewInfo" class="info-text"></p>
+            <div class="form-group">
+                <label>Имя автора отзыва</label>
+                <input type="text" id="adminSeedReviewName" placeholder="Например, Анна" maxlength="80" lang="ru" inputmode="text">
+            </div>
+            <div class="form-group">
+                <label>Текст отзыва</label>
+                <textarea id="adminSeedReviewText" placeholder="Введите текст отзыва" maxlength="1000" lang="ru" inputmode="text"></textarea>
+            </div>
+            <div class="form-group">
+                <label>Аватарка автора</label>
+                <button type="button" class="btn btn-secondary btn-block" onclick="document.getElementById('adminSeedReviewAvatarInput').click()">+ Загрузить аватарку</button>
+                <input type="file" id="adminSeedReviewAvatarInput" accept="image/*" style="display:none;">
+                <div id="adminSeedReviewAvatarPreview" class="image-preview"></div>
+            </div>
+            <button class="btn btn-primary btn-block" onclick="submitAdminSeedReview()">Добавить отзыв</button>
         </div>
     </div>
 

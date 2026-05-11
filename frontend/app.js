@@ -8,9 +8,28 @@ const OTHER_SUBCATEGORY = { id: 'other', name: 'Другое' };
 const SUPPORT_LINK = 'https://t.me/helionstudio';
 const SERVICE_PUBLICATION_PLAN = { key: 'month', label: '1 месяц', stars: 100, rub: 182 };
 const PROMOTION_PLANS = {
+    test: { label: 'Тест', stars: 1, rub: 2 },
     three_days: { label: '3 дня', stars: 100, rub: 182 },
     week: { label: '7 дней', stars: 150, rub: 265 },
     month: { label: '1 месяц', stars: 250, rub: 429 }
+};
+const CATEGORY_IMAGE_MAP = {
+    all: 'assets/categories/all.svg',
+    'cat-1': 'assets/categories/electronics.svg',
+    'cat-2': 'assets/categories/auto.svg',
+    'cat-3': 'assets/categories/realty.svg',
+    'cat-4': 'assets/categories/home.svg',
+    'cat-5': 'assets/categories/clothing.svg',
+    'cat-6': 'assets/categories/hobby.svg',
+    'cat-7': 'assets/categories/kids.svg',
+    'cat-8': 'assets/categories/services.svg',
+    'cat-9': 'assets/categories/pets.svg',
+    'cat-10': 'assets/categories/business.svg',
+    'cat-11': 'assets/categories/work.svg',
+    'cat-12': 'assets/categories/free.svg',
+    'cat-13': 'assets/categories/afisha.svg',
+    'cat-14': 'assets/categories/medicine.svg',
+    fallback: 'assets/categories/other.svg'
 };
 
 let state = {
@@ -33,6 +52,7 @@ let state = {
     adminModerationItem: null,
     editingItem: null,
     editImages: [],
+    adminReviewAvatar: null,
     viewedProfileId: null,
     promotionListingId: null,
     promotionListingTitle: '',
@@ -117,6 +137,10 @@ function getAuthHeaders(includeJson = true) {
     }
 
     return headers;
+}
+
+function getCategoryImage(categoryId) {
+    return CATEGORY_IMAGE_MAP[categoryId] || CATEGORY_IMAGE_MAP.fallback;
 }
 
 function isAdminUser() {
@@ -236,12 +260,55 @@ function getProfileDisplayName(user) {
     return [user.first_name, user.last_name].filter(Boolean).join(' ').trim() || user.username || 'Пользователь';
 }
 
+function getUsernameLink(username) {
+    if (!username) {
+        return 'Не указано';
+    }
+
+    const safeUsername = String(username).replace(/^@+/, '').trim();
+    if (!safeUsername) {
+        return 'Не указано';
+    }
+
+    return `<button type="button" class="profile-username-link" onclick="openTelegramUsername('${escapeHtml(safeUsername)}')">@${escapeHtml(safeUsername)}</button>`;
+}
+
+function getAvatarInitial(user) {
+    const source = String(user?.first_name || user?.username || '').trim();
+    if (!source) {
+        return '';
+    }
+
+    return source.charAt(0).toUpperCase();
+}
+
 function getAvatarMarkup(avatarUrl, fallbackText = '👤') {
     if (avatarUrl) {
         return `<img src="${avatarUrl}" alt="Аватар" class="review-avatar-image">`;
     }
 
     return `<span class="review-avatar-fallback">${fallbackText}</span>`;
+}
+
+function updateProfileButtonAvatar() {
+    const profileBtn = document.getElementById('profileBtn');
+    if (!profileBtn) {
+        return;
+    }
+
+    const avatarUrl = state.user?.avatar_url || '';
+    const avatarInitial = getAvatarInitial(state.user);
+    const accessibleName = escapeHtml(getProfileDisplayName(state.user || {}));
+
+    profileBtn.setAttribute('aria-label', `Профиль: ${accessibleName}`);
+    profileBtn.classList.add('profile-icon-btn');
+
+    if (avatarUrl) {
+        profileBtn.innerHTML = `<img src="${avatarUrl}" alt="" class="profile-btn-avatar-image">`;
+        return;
+    }
+
+    profileBtn.innerHTML = `<span class="profile-btn-avatar-fallback">${escapeHtml(avatarInitial)}</span>`;
 }
 
 function updateSearchTriggerLabel() {
@@ -366,6 +433,7 @@ function populateSelects() {
 
 function showMainApp() {
     document.getElementById('mainApp').classList.remove('hidden');
+    updateProfileButtonAvatar();
     setSearchViewMode('home');
     loadRandomListings();
 }
@@ -377,6 +445,21 @@ window.openSupportChat = function() {
     }
 
     window.open(SUPPORT_LINK, '_blank', 'noopener,noreferrer');
+};
+
+window.openTelegramUsername = function(username) {
+    const safeUsername = String(username || '').replace(/^@+/, '').trim();
+    if (!safeUsername) {
+        return;
+    }
+
+    const telegramLink = `https://t.me/${safeUsername}`;
+    if (tg?.openTelegramLink) {
+        tg.openTelegramLink(telegramLink);
+        return;
+    }
+
+    window.open(telegramLink, '_blank', 'noopener,noreferrer');
 };
 
 function renderCategoryShowcase() {
@@ -396,11 +479,18 @@ function renderCategoryShowcase() {
                 <strong>Все</strong>
                 <span>Открыть все категории и подкатегории</span>
             </div>
-            <div class="category-tile-icon">✨</div>
+            <div class="category-tile-visual">
+                <img src="${getCategoryImage('all')}" alt="" loading="lazy">
+            </div>
         </button>
     `;
 
-    const categoryTiles = state.categories.map((category, index) => `
+    const showcaseCategories = [...state.categories];
+    if (showcaseCategories[0]?.id === 'cat-13' && showcaseCategories[1]) {
+        [showcaseCategories[0], showcaseCategories[1]] = [showcaseCategories[1], showcaseCategories[0]];
+    }
+
+    const categoryTiles = showcaseCategories.map((category, index) => `
         <button
             type="button"
             class="category-tile category-tile-${(index % 6) + 1} ${state.filters.categoryId === category.id ? 'active' : ''}"
@@ -410,7 +500,9 @@ function renderCategoryShowcase() {
                 <strong>${category.name}</strong>
                 <span>${category.subcategories?.length ? `${category.subcategories.length} раздела` : 'Открыть объявления'}</span>
             </div>
-            <div class="category-tile-icon">${category.icon || '📦'}</div>
+            <div class="category-tile-visual">
+                <img src="${getCategoryImage(category.id)}" alt="" loading="lazy">
+            </div>
         </button>
     `).join('');
 
@@ -852,6 +944,7 @@ function attachEventListeners() {
     document.getElementById('imageInput').addEventListener('change', (e) => handleImageSelect(e, 'images'));
     document.getElementById('serviceImageInput').addEventListener('change', (e) => handleImageSelect(e, 'serviceImages'));
     document.getElementById('reviewScreenshotInput').addEventListener('change', handleReviewScreenshotSelect);
+    document.getElementById('adminSeedReviewAvatarInput').addEventListener('change', handleAdminReviewAvatarSelect);
 }
 
 function switchTab(tabName) {
@@ -941,13 +1034,36 @@ function handleReviewScreenshotSelect(e) {
     e.target.value = '';
 }
 
+function handleAdminReviewAvatarSelect(e) {
+    const file = e.target.files[0];
+
+    if (!file) {
+        return;
+    }
+
+    if (file.size > MAX_IMAGE_SIZE_BYTES) {
+        alert('Аватарка должна быть меньше 1.5 МБ');
+        e.target.value = '';
+        return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+        state.adminReviewAvatar = event.target.result;
+        renderImagePreview('adminReviewAvatar');
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+}
+
 function renderImagePreview(type) {
     const previewIdMap = {
         images: 'imagePreview',
         serviceImages: 'serviceImagePreview',
         adImages: 'adImagePreview',
         editImages: 'editImagePreview',
-        reviewScreenshot: 'reviewScreenshotPreview'
+        reviewScreenshot: 'reviewScreenshotPreview',
+        adminReviewAvatar: 'adminSeedReviewAvatarPreview'
     };
 
     const preview = document.getElementById(previewIdMap[type]);
@@ -957,7 +1073,8 @@ function renderImagePreview(type) {
 
     preview.innerHTML = '';
 
-    const images = type === 'reviewScreenshot' ? (state.reviewScreenshot ? [state.reviewScreenshot] : []) : state[type];
+    const singleImageTypes = ['reviewScreenshot', 'adminReviewAvatar'];
+    const images = singleImageTypes.includes(type) ? (state[type] ? [state[type]] : []) : state[type];
 
     images.forEach((image, index) => {
         const div = document.createElement('div');
@@ -973,6 +1090,8 @@ function renderImagePreview(type) {
 window.removeImage = function(type, index) {
     if (type === 'reviewScreenshot') {
         state.reviewScreenshot = null;
+    } else if (type === 'adminReviewAvatar') {
+        state.adminReviewAvatar = null;
     } else {
         state[type].splice(index, 1);
     }
@@ -1120,6 +1239,7 @@ async function performSearch() {
                 : state.filters.query
                     ? `Результаты: ${state.filters.query}`
                     : 'Найденные объявления';
+        document.getElementById('resetSearchResultsBtn')?.classList.toggle('hidden', !state.filters.query);
         renderListings(listings, 'searchResults');
         setSearchViewMode('results');
         closeFiltersModal();
@@ -1128,6 +1248,27 @@ async function performSearch() {
         console.error('Search error:', error);
     }
 }
+
+window.resetSearchResults = function() {
+    state.filters.query = '';
+    const queryInput = document.getElementById('searchTriggerInput');
+
+    if (queryInput) {
+        queryInput.value = '';
+    }
+
+    updateSearchTriggerLabel();
+    updateSearchSubmitVisibility();
+
+    if (state.filters.categoryId || state.filters.cityId || state.filters.minPrice || state.filters.maxPrice || state.filters.subcategoryId || state.filters.sort !== 'default') {
+        performSearch();
+        return;
+    }
+
+    document.getElementById('resetSearchResultsBtn')?.classList.add('hidden');
+    setSearchViewMode('home');
+    loadRandomListings();
+};
 
 async function loadRandomListings() {
     try {
@@ -1294,7 +1435,7 @@ function showItemDetails(item) {
         </div>
     ` : '';
     const adminAction = isAdminUser()
-        ? '<button class="btn btn-danger btn-block" onclick="openAdminModerationModalFromDetails()">Удалить объявление</button>'
+        ? '<button class="admin-details-menu-btn" type="button" onclick="openAdminModerationModalFromDetails()" aria-label="Действия администратора">⋯</button>'
         : '';
     const statusLine = item.status === 'archived'
         ? '<div class="publication-status publication-status-archived">Архивировано</div>'
@@ -1311,22 +1452,18 @@ function showItemDetails(item) {
         ${statusLine}
         <h2>${item.title}</h2>
         <div class="item-details-meta">
-            <span>📍 ${getCityName(item.city_id || item.city)}</span>
-            <span>👁️ ${item.views || 0} просмотров</span>
-            <span>📅 ${new Date(item.created_at).toLocaleDateString('ru-RU')}</span>
+            <span>${getCityName(item.city_id || item.city)}</span>
+            <span>${new Date(item.created_at).toLocaleDateString('ru-RU')}</span>
         </div>
         ${gallery}
         <div class="item-details-price">${item.price} EUR</div>
         ${item.expires_at ? `<div class="info-text">Активно до ${new Date(item.expires_at).toLocaleDateString('ru-RU')}</div>` : ''}
         ${item.is_premium ? `<div class="promotion-status">В первой линии${item.premium_expires_at ? ` до ${new Date(item.premium_expires_at).toLocaleDateString('ru-RU')}` : ''}</div>` : ''}
         <div class="item-details-description">${item.description || 'Описание отсутствует'}</div>
-        <div class="item-details-contact">
-            <strong>Продавец</strong>
-            <p>Вы можете открыть профиль продавца или оставить отзыв.</p>
-        </div>
         <div class="item-details-actions">
+            <button class="btn btn-primary btn-block" onclick="openSellerChat()">Написать</button>
             <button class="btn btn-secondary btn-block" onclick="showSellerProfile()">Профиль продавца</button>
-            <button class="btn btn-primary btn-block" onclick="openReviewModal()">Оставить отзыв</button>
+            <button class="btn btn-secondary btn-block" onclick="openReviewModal()">Оставить отзыв</button>
             ${adminAction}
         </div>
         <div class="item-reviews-section">
@@ -1360,6 +1497,33 @@ window.showSellerProfile = async function() {
     await showSellerProfilePage(state.selectedItem.user_id);
 };
 
+window.openSellerChat = async function() {
+    if (!state.selectedItem?.user_id) {
+        return;
+    }
+
+    try {
+        const response = await fetch(`${API_BASE}/users/profile/${state.selectedItem.user_id}`, {
+            headers: getAuthHeaders(false)
+        });
+        const user = await response.json();
+
+        if (!response.ok) {
+            throw new Error(user.error || 'Не удалось загрузить профиль продавца');
+        }
+
+        if (!user.username) {
+            alert('У этого продавца не указан username в Telegram.');
+            return;
+        }
+
+        openTelegramUsername(user.username);
+    } catch (error) {
+        console.error('Error opening seller chat:', error);
+        alert(error.message || 'Не удалось открыть чат с продавцом');
+    }
+};
+
 async function showUserProfile(userId) {
     try {
         const response = await fetch(`${API_BASE}/users/profile/${userId}`, {
@@ -1377,7 +1541,7 @@ async function showUserProfile(userId) {
         const canModerate = state.user?.is_admin === true;
 
         document.getElementById('profileViewInfo').innerHTML = `
-            <p><strong>Имя пользователя:</strong> ${user.username || 'Не указано'}</p>
+            <p><strong>Имя пользователя:</strong> ${getUsernameLink(user.username)}</p>
             <p><strong>Имя:</strong> ${getProfileDisplayName(user)}</p>
             <p><strong>Телефон:</strong> ${user.phone || 'Не указан'}</p>
             <p><strong>Город:</strong> ${getCityName(user.city)}</p>
@@ -1414,7 +1578,10 @@ function renderReviewsMarkup(reviews, canModerate, emptyText = 'Пока нет 
         const screenshotLink = canModerate && review.screenshot_url
             ? `<a class="review-screenshot-link" href="${review.screenshot_url}" target="_blank" rel="noreferrer">Скриншот</a>`
             : '';
-        const authorProfileButton = canModerate
+        const authorName = review.is_admin_seeded || canModerate
+            ? `<div class="review-author-name">${escapeHtml(review.author_name || 'Пользователь')}</div>`
+            : '';
+        const authorProfileButton = canModerate && !review.is_admin_seeded
             ? `<button class="review-admin-link" onclick="openReviewAuthorProfile('${review.author_user_id}')">Профиль автора</button>`
             : '';
         const deleteButton = canDelete
@@ -1429,7 +1596,8 @@ function renderReviewsMarkup(reviews, canModerate, emptyText = 'Пока нет 
                             ${getAvatarMarkup(review.author_avatar_url)}
                         </div>
                         <div>
-                        <div class="review-meta">${typeLabel}${review.listing_title ? ` • ${review.listing_title}` : ''} • ${new Date(review.created_at).toLocaleDateString('ru-RU')}</div>
+                            ${authorName}
+                            <div class="review-meta">${typeLabel}${review.listing_title ? ` • ${escapeHtml(review.listing_title)}` : ''} • ${new Date(review.created_at).toLocaleDateString('ru-RU')}</div>
                         </div>
                     </div>
                     <div class="review-actions">
@@ -1438,7 +1606,7 @@ function renderReviewsMarkup(reviews, canModerate, emptyText = 'Пока нет 
                         ${deleteButton}
                     </div>
                 </div>
-                <p class="review-text">${review.text}</p>
+                <p class="review-text">${escapeHtml(review.text)}</p>
             </div>
         `;
     }).join('');
@@ -1471,7 +1639,7 @@ async function loadItemReviews(item) {
             throw new Error(user.error || 'Не удалось загрузить отзывы');
         }
 
-        const itemReviews = (user.reviews || []).filter((review) => review.listing_id === item.id);
+        const itemReviews = (user.reviews || []).filter((review) => review.listing_id === item.id || review.service_id === item.id);
         renderReviews(itemReviews, state.user?.is_admin === true, 'itemReviewsList', 'По этому объявлению пока нет отзывов.');
     } catch (error) {
         console.error('Error loading item reviews:', error);
@@ -1503,7 +1671,7 @@ async function showSellerProfilePage(userId) {
                 </div>
                 <div>
                     <h3>${getProfileDisplayName(user)}</h3>
-                    <p>${user.username ? `@${user.username}` : 'Username не указан'}</p>
+                    <p>${getUsernameLink(user.username)}</p>
                     <p>${getCityName(user.city)}</p>
                     <p>${user.about || 'Пользователь пока ничего не рассказал о себе'}</p>
                 </div>
@@ -1565,6 +1733,7 @@ window.updateProfile = async function() {
         }
 
         state.user = result.user;
+        updateProfileButtonAvatar();
         alert('Профиль обновлен');
         await showUserProfile(state.user.id);
     } catch (error) {
@@ -1691,7 +1860,8 @@ window.submitReview = async function() {
                 user_id: state.user.id,
                 telegram_id: getTelegramId(),
                 target_user_id: state.selectedItem.user_id,
-                listing_id: state.selectedItem.id,
+                listing_id: state.selectedItem.item_type === 'service' ? null : state.selectedItem.id,
+                service_id: state.selectedItem.item_type === 'service' ? state.selectedItem.id : null,
                 review_type: reviewType,
                 text: reviewText,
                 screenshot: state.reviewScreenshot
@@ -1876,6 +2046,102 @@ window.openAdminModerationModalFromDetails = function() {
 window.closeAdminModerationModal = function() {
     document.getElementById('adminModerationModal').classList.add('hidden');
     state.adminModerationItem = null;
+};
+
+window.openAdminSeedReviewModal = function() {
+    if (!isAdminUser()) {
+        return;
+    }
+
+    const item = state.adminModerationItem || state.selectedItem;
+    if (!item) {
+        alert('Сначала выберите объявление');
+        return;
+    }
+
+    state.adminModerationItem = {
+        id: item.id,
+        title: item.title || 'Объявление',
+        item_type: item.item_type || 'listing',
+        user_id: item.user_id
+    };
+    state.adminReviewAvatar = null;
+
+    document.getElementById('adminSeedReviewInfo').textContent =
+        `Отзыв будет добавлен к публикации «${state.adminModerationItem.title}».`;
+    document.getElementById('adminSeedReviewName').value = '';
+    document.getElementById('adminSeedReviewText').value = '';
+    renderImagePreview('adminReviewAvatar');
+    document.getElementById('adminModerationModal').classList.add('hidden');
+    document.getElementById('adminSeedReviewModal').classList.remove('hidden');
+};
+
+window.closeAdminSeedReviewModal = function() {
+    document.getElementById('adminSeedReviewModal').classList.add('hidden');
+    state.adminReviewAvatar = null;
+    renderImagePreview('adminReviewAvatar');
+};
+
+window.submitAdminSeedReview = async function() {
+    const item = state.adminModerationItem;
+    const authorName = document.getElementById('adminSeedReviewName').value.trim();
+    const reviewText = document.getElementById('adminSeedReviewText').value.trim();
+
+    if (!item) {
+        alert('Сначала выберите объявление');
+        return;
+    }
+
+    if (!authorName) {
+        alert('Введите имя автора отзыва');
+        return;
+    }
+
+    if (!reviewText) {
+        alert('Введите текст отзыва');
+        return;
+    }
+
+    try {
+        const response = await fetch(`${API_BASE}/reviews/admin-seeded`, {
+            method: 'POST',
+            headers: getAuthHeaders(),
+            body: JSON.stringify({
+                target_user_id: item.user_id,
+                listing_id: item.item_type === 'service' ? null : item.id,
+                service_id: item.item_type === 'service' ? item.id : null,
+                review_type: 'product',
+                author_name: authorName,
+                text: reviewText,
+                avatar: state.adminReviewAvatar
+            })
+        });
+
+        const result = await response.json();
+        if (!response.ok || !result.success) {
+            throw new Error(result.error || 'Не удалось добавить отзыв');
+        }
+
+        alert('Отзыв добавлен');
+        closeAdminSeedReviewModal();
+
+        if (state.selectedItem?.id === item.id) {
+            await loadItemReviews(state.selectedItem);
+        }
+
+        if (state.viewedProfileId === item.user_id) {
+            if (state.activeSearchView === 'seller') {
+                await showSellerProfilePage(item.user_id);
+            } else {
+                await showUserProfile(item.user_id);
+            }
+        }
+
+        state.adminModerationItem = null;
+    } catch (error) {
+        console.error('Error adding admin seeded review:', error);
+        alert(error.message || 'Ошибка при добавлении отзыва');
+    }
 };
 
 async function refreshListingsAfterModeration() {
