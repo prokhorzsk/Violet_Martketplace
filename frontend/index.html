@@ -44,7 +44,12 @@
                         <section id="promoBannerSection" class="promo-banner">
                             <div class="promo-copy">
                                 <h2>Покупайте и продавайте по всей Черногории</h2>
-                                <p class="promo-rules-line">Недвижимость, авто, услуги и подработка в привычном формате объявлений. <button type="button" class="rules-link" onclick="openPlatformRulesModal()">Подробнее о правилах платформы</button></p>
+                                <p class="promo-rules-line">Недвижимость, авто, услуги и подработка в привычном формате объявлений.&nbsp;<a href="#" class="rules-link" onclick="openPlatformRulesModal(); return false;">Подробнее о правилах платформы</a></p>
+                            </div>
+                            <div class="promo-visual" aria-hidden="true">
+                                <div class="promo-photo-card promo-photo-card-main">
+                                    <img src="assets/montenegro-hero.png" alt="">
+                                </div>
                             </div>
                         </section>
 
@@ -280,32 +285,6 @@
             <button class="modal-close" onclick="closeProfileModal()">✕</button>
             <h2>Профиль</h2>
             <div id="profileViewInfo"></div>
-            <div id="profileEditForm">
-            <div class="form-group">
-                <label>Имя:</label>
-                <input type="text" id="profileFirstName" placeholder="Введите имя" maxlength="100" lang="ru" inputmode="text" autocomplete="given-name" spellcheck="true">
-            </div>
-            <div class="form-group">
-                <label>Фамилия:</label>
-                <input type="text" id="profileLastName" placeholder="Введите фамилию" maxlength="100" lang="ru" inputmode="text" autocomplete="family-name" spellcheck="true">
-            </div>
-            <div class="form-group">
-                <label>Имя пользователя:</label>
-                <input type="text" id="profileUsername" placeholder="Введите имя пользователя" maxlength="100" lang="ru" inputmode="text" autocomplete="nickname" spellcheck="false">
-            </div>
-            <div class="form-group">
-                <label>Город:</label>
-                <select id="profileCitySelect"></select>
-            </div>
-            <div class="form-group">
-                <label>Телефон:</label>
-                <input type="tel" id="profilePhone" placeholder="Введите номер телефона">
-            </div>
-            <div class="form-group">
-                <label>О себе:</label>
-                <textarea id="profileAbout" placeholder="Расскажите немного о себе" maxlength="500" lang="ru" inputmode="text" spellcheck="true"></textarea>
-            </div>
-            </div>
             <div class="profile-actions">
                 <button id="profileSaveBtn" class="btn btn-primary btn-block" onclick="updateProfile()">Сохранить</button>
                 <button class="btn btn-secondary btn-block" onclick="openSupportChat()">Написать в поддержку</button>
