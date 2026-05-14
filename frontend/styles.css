@@ -1149,8 +1149,11 @@ html, body, #app {
 
 .item-card {
     position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
     background: var(--surface-color);
-    border-radius: 18px;
+    border-radius: 10px;
     overflow: hidden;
     box-shadow: var(--shadow-soft);
     border: 1px solid rgba(229, 231, 235, 0.92);
@@ -1188,7 +1191,7 @@ html, body, #app {
 
 .item-card-media {
     position: relative;
-    padding: 8px 8px 0;
+    padding: 5px 5px 0;
 }
 
 .item-badge {
@@ -1248,7 +1251,7 @@ html, body, #app {
     justify-content: center;
     font-size: 40px;
     overflow: hidden;
-    border-radius: 14px;
+    border-radius: 8px;
 }
 
 .item-image img,
@@ -1259,7 +1262,10 @@ html, body, #app {
 }
 
 .item-info {
-    padding: 10px 12px 12px;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    padding: 8px 8px 9px;
 }
 
 .item-category-line {
@@ -1269,11 +1275,16 @@ html, body, #app {
 }
 
 .item-title {
-    font-weight: 700;
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    color: #374151;
+    font-family: 'SF Pro Text', Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-weight: 400;
     font-size: 15px;
     margin-bottom: 7px;
     line-height: 1.35;
-    min-height: 40px;
 }
 
 .item-price {
@@ -1283,6 +1294,7 @@ html, body, #app {
     color: transparent;
     font-size: 20px;
     font-weight: 800;
+    margin-top: auto;
     margin-bottom: 8px;
 }
 
@@ -2277,9 +2289,18 @@ html, body, #app {
     }
 }
 
-/* Final UI overrides for compact scrolling categories, restrained text, and a full-width footer. */
+/* Final UI overrides for compact categories, restrained text, and a full-width footer. */
 :root {
     --content-text-size: 16px;
+}
+
+.tab-content {
+    padding-left: 10px !important;
+    padding-right: 10px !important;
+}
+
+.items-grid {
+    gap: 8px !important;
 }
 
 .promo-banner p,
@@ -2321,13 +2342,20 @@ html, body, #app {
 }
 
 .category-showcase-grid {
-    height: 46px !important;
-    min-height: 46px !important;
-    max-height: 46px !important;
-    overflow-x: auto !important;
-    overflow-y: hidden !important;
-    flex-wrap: nowrap !important;
-    align-items: stretch !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    column-gap: 0 !important;
+    row-gap: 3px !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    padding: 7px 8px !important;
+    align-items: center !important;
+    border: 1px solid rgba(139, 92, 246, 0.12) !important;
+    border-radius: 14px !important;
+    background: rgba(255, 255, 255, 0.78) !important;
+    box-shadow: 0 8px 22px rgba(139, 92, 246, 0.06) !important;
     scroll-snap-type: none !important;
 }
 
@@ -2345,16 +2373,115 @@ html, body, #app {
 .category-tile-10,
 .category-tile-11,
 .category-tile-12 {
-    height: 38px !important;
-    min-height: 38px !important;
-    max-height: 38px !important;
-    padding: 0 14px !important;
+    flex: initial !important;
+    height: 26px !important;
+    min-width: 0 !important;
+    min-height: 26px !important;
+    max-height: 26px !important;
+    width: auto !important;
+    padding: 0 10px !important;
+    border: none !important;
+    border-radius: 0 !important;
+    justify-content: center !important;
+    overflow: visible !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+.category-tile::before,
+.category-tile + .category-tile::before {
+    display: none !important;
+}
+
+.category-tile::after {
+    content: '' !important;
+    position: absolute !important;
+    top: 8px !important;
+    right: 0 !important;
+    width: 1px !important;
+    height: 10px !important;
+    border-radius: 999px !important;
+    background: linear-gradient(180deg, rgba(139, 92, 246, 0), rgba(139, 92, 246, 0.28), rgba(103, 199, 255, 0)) !important;
+    pointer-events: none !important;
+}
+
+.category-tile:last-child::after {
+    display: none !important;
+}
+
+.category-tile:first-child,
+.category-tile:last-child {
+    border-radius: 0 !important;
+}
+
+.category-tile + .category-tile {
+    border-left: none !important;
+}
+
+.category-tile.active {
+    background: transparent !important;
+    border-color: transparent !important;
+    box-shadow: inset 0 -2px 0 rgba(139, 92, 246, 0.55) !important;
+}
+
+.category-tile-all,
+.category-tile-all.active {
+    background: transparent !important;
+    border-color: transparent !important;
 }
 
 .category-tile strong {
-    font-size: 13px !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+    font-size: 12px !important;
     line-height: 1 !important;
     font-weight: 400 !important;
+}
+
+.category-tile.active strong,
+.category-tile-all.active strong {
+    color: var(--secondary-color) !important;
+    font-weight: 500 !important;
+}
+
+.category-tile-all strong {
+    color: var(--text-color) !important;
+}
+
+@media (min-width: 390px) {
+    .category-showcase-grid {
+        padding: 8px 10px !important;
+    }
+
+    .category-tile,
+    .category-tile-all,
+    .category-tile-1,
+    .category-tile-2,
+    .category-tile-3,
+    .category-tile-4,
+    .category-tile-5,
+    .category-tile-6,
+    .category-tile-7,
+    .category-tile-8,
+    .category-tile-9,
+    .category-tile-10,
+    .category-tile-11,
+    .category-tile-12 {
+        padding: 0 12px !important;
+    }
+}
+
+@media (max-width: 480px) {
+    .tab-content {
+        padding-left: 7px !important;
+        padding-right: 7px !important;
+    }
+
+    .items-grid {
+        gap: 7px !important;
+    }
 }
 
 body {
@@ -2403,4 +2530,21 @@ body {
 
 .footer-tabs .tab.active {
     color: var(--secondary-color) !important;
+}
+
+.item-meta-row {
+    display: block !important;
+}
+
+.item-meta {
+    font-size: 12px !important;
+    line-height: 1.25 !important;
+}
+
+.category-landing-tile strong {
+    margin-bottom: 0 !important;
+}
+
+.category-landing-tile span {
+    display: none !important;
 }
