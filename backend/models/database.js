@@ -49,6 +49,7 @@ const SQLITE_SCHEMA = [
     images TEXT,
     status TEXT DEFAULT 'active',
     views INTEGER DEFAULT 0,
+    like_boost INTEGER DEFAULT 0,
     is_premium BOOLEAN DEFAULT 0,
     premium_expires_at DATETIME,
     expires_at DATETIME,
@@ -73,6 +74,7 @@ const SQLITE_SCHEMA = [
     status TEXT DEFAULT 'active',
     service_count INTEGER DEFAULT 0,
     max_free_services INTEGER DEFAULT 1,
+    like_boost INTEGER DEFAULT 0,
     is_paid BOOLEAN DEFAULT 0,
     is_premium BOOLEAN DEFAULT 0,
     premium_expires_at DATETIME,
@@ -117,6 +119,7 @@ const SQLITE_SCHEMA = [
     listing_id TEXT,
     service_id TEXT,
     review_type TEXT NOT NULL,
+    rating INTEGER DEFAULT 5,
     text TEXT NOT NULL,
     screenshot_url TEXT NOT NULL,
     display_author_name TEXT,
@@ -127,12 +130,23 @@ const SQLITE_SCHEMA = [
     FOREIGN KEY(author_user_id) REFERENCES users(id),
     FOREIGN KEY(listing_id) REFERENCES listings(id)
   )`,
+  `CREATE TABLE IF NOT EXISTS publication_likes (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    item_type TEXT NOT NULL,
+    item_id TEXT NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(user_id, item_type, item_id),
+    FOREIGN KEY(user_id) REFERENCES users(id)
+  )`,
   `CREATE INDEX IF NOT EXISTS idx_listings_user_id ON listings(user_id)`,
   `CREATE INDEX IF NOT EXISTS idx_listings_status_city_category ON listings(status, city_id, category_id)`,
   `CREATE INDEX IF NOT EXISTS idx_services_user_id ON services(user_id)`,
   `CREATE INDEX IF NOT EXISTS idx_services_status_city_category ON services(status, city_id, category_id)`,
   `CREATE INDEX IF NOT EXISTS idx_reviews_target_user_id ON reviews(target_user_id)`,
-  `CREATE INDEX IF NOT EXISTS idx_reviews_listing_id ON reviews(listing_id)`
+  `CREATE INDEX IF NOT EXISTS idx_reviews_listing_id ON reviews(listing_id)`,
+  `CREATE INDEX IF NOT EXISTS idx_publication_likes_user_id ON publication_likes(user_id)`,
+  `CREATE INDEX IF NOT EXISTS idx_publication_likes_item ON publication_likes(item_type, item_id)`
 ];
 
 const POSTGRES_SCHEMA = [
@@ -182,6 +196,7 @@ const POSTGRES_SCHEMA = [
     images TEXT,
     status TEXT DEFAULT 'active',
     views INTEGER DEFAULT 0,
+    like_boost INTEGER DEFAULT 0,
     is_premium BOOLEAN DEFAULT FALSE,
     premium_expires_at TIMESTAMPTZ,
     expires_at TIMESTAMPTZ,
@@ -203,6 +218,7 @@ const POSTGRES_SCHEMA = [
     status TEXT DEFAULT 'active',
     service_count INTEGER DEFAULT 0,
     max_free_services INTEGER DEFAULT 1,
+    like_boost INTEGER DEFAULT 0,
     is_paid BOOLEAN DEFAULT FALSE,
     is_premium BOOLEAN DEFAULT FALSE,
     premium_expires_at TIMESTAMPTZ,
@@ -242,6 +258,7 @@ const POSTGRES_SCHEMA = [
     listing_id TEXT REFERENCES listings(id) ON DELETE SET NULL,
     service_id TEXT REFERENCES services(id) ON DELETE SET NULL,
     review_type TEXT NOT NULL,
+    rating INTEGER DEFAULT 5,
     text TEXT NOT NULL,
     screenshot_url TEXT NOT NULL,
     display_author_name TEXT,
@@ -249,12 +266,22 @@ const POSTGRES_SCHEMA = [
     is_admin_seeded BOOLEAN DEFAULT FALSE,
     created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
   )`,
+  `CREATE TABLE IF NOT EXISTS publication_likes (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    item_type TEXT NOT NULL,
+    item_id TEXT NOT NULL,
+    created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(user_id, item_type, item_id)
+  )`,
   `CREATE INDEX IF NOT EXISTS idx_listings_user_id ON listings(user_id)`,
   `CREATE INDEX IF NOT EXISTS idx_listings_status_city_category ON listings(status, city_id, category_id)`,
   `CREATE INDEX IF NOT EXISTS idx_services_user_id ON services(user_id)`,
   `CREATE INDEX IF NOT EXISTS idx_services_status_city_category ON services(status, city_id, category_id)`,
   `CREATE INDEX IF NOT EXISTS idx_reviews_target_user_id ON reviews(target_user_id)`,
-  `CREATE INDEX IF NOT EXISTS idx_reviews_listing_id ON reviews(listing_id)`
+  `CREATE INDEX IF NOT EXISTS idx_reviews_listing_id ON reviews(listing_id)`,
+  `CREATE INDEX IF NOT EXISTS idx_publication_likes_user_id ON publication_likes(user_id)`,
+  `CREATE INDEX IF NOT EXISTS idx_publication_likes_item ON publication_likes(item_type, item_id)`
 ];
 
 let dialect = null;
@@ -397,8 +424,10 @@ async function applyMigrations() {
   await ensureColumn('users', 'ban_reason', 'TEXT');
   await ensureColumn('listings', 'subcategory', 'TEXT');
   await ensureColumn('listings', 'price_type', 'TEXT');
+  await ensureColumn('listings', 'like_boost', 'INTEGER DEFAULT 0');
   await ensureColumn('services', 'subcategory', 'TEXT');
   await ensureColumn('services', 'price_type', 'TEXT');
+  await ensureColumn('services', 'like_boost', 'INTEGER DEFAULT 0');
   await ensureColumn('services', 'is_premium', 'BOOLEAN DEFAULT FALSE');
   await ensureColumn('services', 'premium_expires_at', 'TIMESTAMPTZ');
   await ensureColumn('listings', 'expires_at', 'TIMESTAMPTZ');
@@ -406,6 +435,7 @@ async function applyMigrations() {
   await ensureColumn('services', 'expires_at', 'TIMESTAMPTZ');
   await ensureColumn('services', 'archived_notified_at', 'TIMESTAMPTZ');
   await ensureColumn('reviews', 'service_id', 'TEXT');
+  await ensureColumn('reviews', 'rating', 'INTEGER DEFAULT 5');
   await ensureColumn('reviews', 'display_author_name', 'TEXT');
   await ensureColumn('reviews', 'display_author_avatar_url', 'TEXT');
   await ensureColumn('reviews', 'is_admin_seeded', 'BOOLEAN DEFAULT FALSE');

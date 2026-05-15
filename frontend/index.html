@@ -128,7 +128,9 @@
                     </section>
                 </div>
 
-                <div id="listings" class="tab-pane hidden">
+                <div id="listings" class="modal hidden">
+                    <div class="modal-content modal-large create-listing-modal-content">
+                    <button type="button" class="modal-close" onclick="closeCreateListingModal()">×</button>
                     <div class="listings-tabs">
                         <button class="listing-type active" data-type="product">Товар</button>
                         <button class="listing-type" data-type="service">Услуга</button>
@@ -256,16 +258,38 @@
                         <button type="button" class="btn btn-primary btn-block" onclick="openSupportChat()">Связаться с админом</button>
                         </div>
                     </div>
+                    </div>
                 </div>
 
                 <div id="my-items" class="tab-pane hidden">
-                    <div id="myItems" class="items-grid"></div>
+                    <div class="my-items-header">
+                        <div>
+                            <strong>Мои объявления</strong>
+                            <span>Ваши публикации и сохраненные объявления</span>
+                        </div>
+                        <button type="button" id="openCreateListingBtn" class="create-item-button" aria-label="Создать объявление">+</button>
+                    </div>
+
+                    <section class="my-items-section">
+                        <div class="my-items-section-title">
+                            <strong>Опубликованные</strong>
+                            <span id="myItemsCount">0</span>
+                        </div>
+                        <div id="myItems" class="items-grid items-row"></div>
+                    </section>
+
+                    <section class="my-items-section">
+                        <div class="my-items-section-title">
+                            <strong>Сохраненные</strong>
+                            <span id="savedItemsCount">0</span>
+                        </div>
+                        <div id="savedItems" class="items-grid items-row"></div>
+                    </section>
                 </div>
             </div>
 
             <nav class="tabs footer-tabs">
                 <button class="tab active" data-tab="search">Лента</button>
-                <button class="tab" data-tab="listings">Разместить объявление</button>
                 <button class="tab" data-tab="my-items">Мои объявления</button>
             </nav>
         </div>
@@ -307,6 +331,16 @@
                 <select id="reviewType">
                     <option value="seller">О продавце</option>
                     <option value="product">О товаре</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Оценка:</label>
+                <select id="reviewRating">
+                    <option value="5">★★★★★ 5</option>
+                    <option value="4">★★★★☆ 4</option>
+                    <option value="3">★★★☆☆ 3</option>
+                    <option value="2">★★☆☆☆ 2</option>
+                    <option value="1">★☆☆☆☆ 1</option>
                 </select>
             </div>
             <div class="form-group">
@@ -382,6 +416,7 @@
             <p id="adminModerationInfo" class="info-text"></p>
             <div class="moderation-actions">
                 <button type="button" class="btn btn-primary btn-block" onclick="openAdminSeedReviewModal()">Добавить отзыв</button>
+                <button type="button" class="btn btn-secondary btn-block" onclick="adminBoostSelectedItemLikes()">Добавить лайки</button>
                 <button type="button" class="btn btn-danger btn-block" onclick="adminDeleteSelectedItem(false)">Удалить</button>
                 <button type="button" class="btn btn-danger btn-block" onclick="adminDeleteSelectedItem(true)">Удалить и забанить пользователя</button>
             </div>
@@ -400,6 +435,16 @@
             <div class="form-group">
                 <label>Текст отзыва</label>
                 <textarea id="adminSeedReviewText" placeholder="Введите текст отзыва" maxlength="1000" lang="ru" inputmode="text"></textarea>
+            </div>
+            <div class="form-group">
+                <label>Оценка</label>
+                <select id="adminSeedReviewRating">
+                    <option value="5">★★★★★ 5</option>
+                    <option value="4">★★★★☆ 4</option>
+                    <option value="3">★★★☆☆ 3</option>
+                    <option value="2">★★☆☆☆ 2</option>
+                    <option value="1">★☆☆☆☆ 1</option>
+                </select>
             </div>
             <div class="form-group">
                 <label>Аватарка автора</label>
