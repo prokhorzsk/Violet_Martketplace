@@ -2854,16 +2854,29 @@ textarea {
     font-weight: 400 !important;
     text-align: center !important;
     word-break: normal !important;
+    background: linear-gradient(135deg, #c084fc, #8b5cf6, #67c7ff) !important;
+    -webkit-background-clip: text !important;
+    background-clip: text !important;
+    -webkit-text-fill-color: transparent !important;
+    color: transparent !important;
 }
 
 .category-tile.active strong,
 .category-tile-all.active strong {
-    color: var(--secondary-color) !important;
+    background: linear-gradient(135deg, #c084fc, #8b5cf6, #67c7ff) !important;
+    -webkit-background-clip: text !important;
+    background-clip: text !important;
+    -webkit-text-fill-color: transparent !important;
+    color: transparent !important;
     font-weight: 400 !important;
 }
 
 .category-tile-all strong {
-    color: var(--text-color) !important;
+    background: linear-gradient(135deg, #c084fc, #8b5cf6, #67c7ff) !important;
+    -webkit-background-clip: text !important;
+    background-clip: text !important;
+    -webkit-text-fill-color: transparent !important;
+    color: transparent !important;
 }
 
 @media (min-width: 390px) {
@@ -2959,7 +2972,7 @@ body {
 
 @media (max-width: 370px) {
     .category-showcase-grid {
-        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+        gap: 8px 0 !important;
     }
 }
 
@@ -2977,8 +2990,8 @@ body {
 .category-tile-10,
 .category-tile-11,
 .category-tile-12 {
-    width: 100% !important;
-    padding: 0 7px !important;
+    width: auto !important;
+    padding: 0 14px !important;
 }
 
 .item-details-gallery img,
@@ -3087,11 +3100,22 @@ html[data-theme="dark"] .category-tile::after {
 
 html[data-theme="dark"] .category-tile strong,
 html[data-theme="dark"] .category-tile-all strong {
-    color: #d8daea !important;
+    background: linear-gradient(135deg, #c084fc, #8b5cf6, #67c7ff) !important;
+    -webkit-background-clip: text !important;
+    background-clip: text !important;
+    -webkit-text-fill-color: transparent !important;
+    color: transparent !important;
 }
 
 html[data-theme="dark"] .category-tile.active strong,
-html[data-theme="dark"] .category-tile-all.active strong,
+html[data-theme="dark"] .category-tile-all.active strong {
+    background: linear-gradient(135deg, #c084fc, #8b5cf6, #67c7ff) !important;
+    -webkit-background-clip: text !important;
+    background-clip: text !important;
+    -webkit-text-fill-color: transparent !important;
+    color: transparent !important;
+}
+
 html[data-theme="dark"] .footer-tabs .tab.active {
     color: #c4b5fd !important;
 }
