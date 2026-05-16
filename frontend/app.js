@@ -153,13 +153,28 @@ function toggleTheme() {
     applyTheme(currentTheme === 'dark' ? 'light' : 'dark');
 }
 
+function syncAppViewportHeight() {
+    const telegramHeight = Number(tg?.viewportStableHeight || tg?.viewportHeight || 0);
+    const nextHeight = telegramHeight > 0 ? telegramHeight : window.innerHeight;
+    document.documentElement.style.setProperty('--app-height', `${nextHeight}px`);
+}
+
 document.documentElement.dataset.theme = getStoredTheme();
 
 document.addEventListener('DOMContentLoaded', async () => {
     try {
+        syncAppViewportHeight();
+        window.addEventListener('resize', syncAppViewportHeight);
+
         if (tg) {
             tg.ready();
             tg.expand();
+            if (typeof tg.disableVerticalSwipes === 'function') {
+                tg.disableVerticalSwipes();
+            }
+            if (typeof tg.onEvent === 'function') {
+                tg.onEvent('viewportChanged', syncAppViewportHeight);
+            }
         }
 
         document.getElementById('loading').style.display = 'none';
@@ -675,7 +690,7 @@ function setSearchViewMode(mode) {
     state.activeSearchView = mode;
 
     document.getElementById('promoBannerSection')?.classList.toggle('hidden', mode !== 'home');
-    document.getElementById('categoriesShowcaseSection')?.classList.toggle('hidden', !['home', 'category'].includes(mode));
+    document.getElementById('categoriesShowcaseSection')?.classList.add('hidden');
     document.getElementById('homeRecommendationsBlock')?.classList.toggle('hidden', mode !== 'home');
     document.getElementById('categoryLandingSection')?.classList.toggle('hidden', mode !== 'category');
     document.getElementById('sellerProfileSection')?.classList.toggle('hidden', mode !== 'seller');
@@ -980,6 +995,49 @@ function renderFilterCategoryChips() {
             state.filters.categoryId = button.dataset.filterCategory;
             state.filters.subcategoryId = '';
             syncFilterUi();
+        });
+    });
+}
+
+function renderSearchResultSubcategories() {
+    const container = document.getElementById('searchResultSubcategories');
+    const category = getCategoryById(state.filters.categoryId);
+    const subcategories = category?.subcategories || [];
+
+    if (!container) {
+        return;
+    }
+
+    if (!state.filters.categoryId || !subcategories.length) {
+        container.innerHTML = '';
+        container.classList.add('hidden');
+        return;
+    }
+
+    const allChip = `
+        <button type="button" class="filter-chip ${!state.filters.subcategoryId ? 'active' : ''}" data-result-subcategory="">
+            Все объявления
+        </button>
+    `;
+
+    const subcategoryChips = subcategories.map((subcategory) => `
+        <button
+            type="button"
+            class="filter-chip ${state.filters.subcategoryId === subcategory.id ? 'active' : ''}"
+            data-result-subcategory="${subcategory.id}"
+        >
+            ${subcategory.name}
+        </button>
+    `).join('');
+
+    container.innerHTML = allChip + subcategoryChips;
+    container.classList.remove('hidden');
+
+    container.querySelectorAll('[data-result-subcategory]').forEach((button) => {
+        button.addEventListener('click', async () => {
+            state.filters.subcategoryId = button.dataset.resultSubcategory;
+            syncFilterUi();
+            await performSearch();
         });
     });
 }
@@ -1841,6 +1899,7 @@ async function performSearch() {
                     ? `Результаты: ${state.filters.query}`
                     : 'Найденные объявления';
         document.getElementById('resetSearchResultsBtn')?.classList.toggle('hidden', !state.filters.query);
+        renderSearchResultSubcategories();
         renderListings(listings, 'searchResults');
         setSearchViewMode('results');
         closeFiltersModal();
@@ -2175,6 +2234,7 @@ function showItemDetails(item) {
     const itemType = item.item_type || 'listing';
     const liked = isItemLiked(item);
     const likeCount = Number(item.like_count || 0);
+    const views = Number(item.views || 0);
 
     const gallery = item.images && item.images.length > 0 ? `
         <div class="item-details-gallery">
@@ -2204,6 +2264,7 @@ function showItemDetails(item) {
             <span>${getCityName(item.city_id || item.city)}</span>
             <span>${new Date(item.created_at).toLocaleDateString('ru-RU')}</span>
             <span>${formatPrice(item.price, item.price_type)}</span>
+            ${isOwner ? `<span>👁 ${views}</span>` : ''}
             <div id="itemDetailsRating" class="item-details-rating-slot">${renderItemRating(item)}</div>
         </div>
         ${gallery}

@@ -1,4 +1,5 @@
 :root {
+    --app-height: 100dvh;
     --primary-color: #67c7ff;
     --primary-dark: #8b5cf6;
     --secondary-color: #4c1d95;
@@ -54,12 +55,31 @@ body {
     background-color: var(--bg-color);
     color: var(--text-color);
     overflow-x: hidden;
+    overflow-y: hidden;
     padding-bottom: 82px;
 }
 
 html, body, #app {
     width: 100%;
     height: 100%;
+}
+
+html,
+body {
+    min-height: var(--app-height);
+    overscroll-behavior-y: none;
+}
+
+#app,
+#mainApp {
+    height: var(--app-height);
+    min-height: var(--app-height);
+}
+
+#mainApp {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
 }
 
 /* Loading state */
@@ -311,9 +331,14 @@ html, body, #app {
 }
 
 .tab-content {
+    flex: 1 1 auto;
+    min-height: 0;
     max-width: 1240px;
     margin: 0 auto;
     padding: 0 16px 110px;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    -webkit-overflow-scrolling: touch;
 }
 
 .tab-pane {
@@ -1141,6 +1166,10 @@ textarea {
     display: flex;
     flex-wrap: wrap;
     gap: 10px;
+}
+
+#searchResultSubcategories {
+    margin-bottom: 14px;
 }
 
 .filter-chip {
@@ -2450,9 +2479,24 @@ textarea {
 }
 
 @media (max-width: 768px) {
-    .promo-banner,
-    .price-grid {
+    .promo-banner {
         grid-template-columns: 1fr;
+    }
+
+    .filter-sheet .price-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+    }
+
+    .filter-sheet .filter-input {
+        min-height: 46px;
+        padding: 12px 14px;
+        font-size: 14px;
+        border-radius: 14px;
+    }
+
+    .filter-sheet #citySelect {
+        width: 100%;
     }
 
     .category-showcase-grid {
@@ -2903,6 +2947,29 @@ textarea {
 }
 
 @media (max-width: 480px) {
+    .filter-sheet {
+        gap: 18px;
+    }
+
+    .filter-block h3,
+    .filter-block label {
+        margin-bottom: 10px;
+        font-size: 15px;
+    }
+
+    .filter-sheet .price-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+    }
+
+    .filter-sheet .filter-input {
+        min-height: 44px;
+        padding: 11px 12px;
+        font-size: 13px;
+    }
+}
+
+@media (max-width: 480px) {
     .tab-content {
         padding-left: 7px !important;
         padding-right: 7px !important;
@@ -3087,6 +3154,18 @@ html[data-theme="dark"] input::placeholder,
 html[data-theme="dark"] textarea::placeholder,
 html[data-theme="dark"] .search-trigger-input::placeholder {
     color: rgba(166, 168, 186, 0.82);
+}
+
+html[data-theme="dark"] .filter-chip {
+    background: rgba(31, 32, 52, 0.96) !important;
+    border: 1px solid rgba(192, 132, 252, 0.18) !important;
+    color: #d8daea !important;
+}
+
+html[data-theme="dark"] .filter-chip.active {
+    background: var(--brand-gradient) !important;
+    border-color: transparent !important;
+    color: #ffffff !important;
 }
 
 html[data-theme="dark"] .category-showcase-grid {
