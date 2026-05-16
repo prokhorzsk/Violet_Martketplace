@@ -2102,6 +2102,32 @@ textarea {
     white-space: pre-wrap;
 }
 
+.review-image-gallery {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+    overflow-x: auto;
+}
+
+.review-image-button {
+    flex: 0 0 auto;
+    width: 86px;
+    height: 86px;
+    padding: 0;
+    border: none;
+    border-radius: 14px;
+    background: transparent;
+    overflow: hidden;
+    cursor: zoom-in;
+}
+
+.review-image-button img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+}
+
 .review-rating,
 .item-rating {
     color: #8b5cf6;
@@ -2730,18 +2756,17 @@ textarea {
 .category-showcase-grid {
     display: flex !important;
     flex-wrap: wrap !important;
-    column-gap: 0 !important;
-    row-gap: 3px !important;
+    gap: 8px 0 !important;
     height: auto !important;
     min-height: 0 !important;
     max-height: none !important;
     overflow: visible !important;
     padding: 7px 8px !important;
     align-items: center !important;
-    border: 1px solid rgba(139, 92, 246, 0.12) !important;
-    border-radius: 14px !important;
-    background: rgba(255, 255, 255, 0.78) !important;
-    box-shadow: 0 8px 22px rgba(139, 92, 246, 0.06) !important;
+    border: none !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
     scroll-snap-type: none !important;
 }
 
@@ -2759,19 +2784,22 @@ textarea {
 .category-tile-10,
 .category-tile-11,
 .category-tile-12 {
-    flex: initial !important;
-    height: 26px !important;
-    min-width: 0 !important;
-    min-height: 26px !important;
-    max-height: 26px !important;
+    display: inline-flex !important;
     width: auto !important;
-    padding: 0 10px !important;
+    height: 28px !important;
+    min-width: 0 !important;
+    min-height: 28px !important;
+    max-height: 28px !important;
+    padding: 0 14px !important;
     border: none !important;
     border-radius: 0 !important;
     justify-content: center !important;
+    align-items: center !important;
     overflow: visible !important;
     background: transparent !important;
     box-shadow: none !important;
+    flex: 0 0 auto !important;
+    position: relative !important;
 }
 
 .category-tile::before,
@@ -2782,12 +2810,12 @@ textarea {
 .category-tile::after {
     content: '' !important;
     position: absolute !important;
-    top: 8px !important;
     right: 0 !important;
+    top: 50% !important;
     width: 1px !important;
-    height: 10px !important;
-    border-radius: 999px !important;
-    background: linear-gradient(180deg, rgba(139, 92, 246, 0), rgba(139, 92, 246, 0.28), rgba(103, 199, 255, 0)) !important;
+    height: 16px !important;
+    transform: translateY(-50%) !important;
+    background: rgba(139, 92, 246, 0.22) !important;
     pointer-events: none !important;
 }
 
@@ -2807,7 +2835,7 @@ textarea {
 .category-tile.active {
     background: transparent !important;
     border-color: transparent !important;
-    box-shadow: inset 0 -2px 0 rgba(139, 92, 246, 0.55) !important;
+    box-shadow: none !important;
 }
 
 .category-tile-all,
@@ -2821,15 +2849,17 @@ textarea {
     overflow: hidden !important;
     text-overflow: ellipsis !important;
     white-space: nowrap !important;
-    font-size: 11px !important;
+    font-size: var(--content-text-size) !important;
     line-height: 1 !important;
     font-weight: 400 !important;
+    text-align: center !important;
+    word-break: normal !important;
 }
 
 .category-tile.active strong,
 .category-tile-all.active strong {
     color: var(--secondary-color) !important;
-    font-weight: 500 !important;
+    font-weight: 400 !important;
 }
 
 .category-tile-all strong {
@@ -2855,7 +2885,7 @@ textarea {
     .category-tile-10,
     .category-tile-11,
     .category-tile-12 {
-        padding: 0 12px !important;
+        padding: 0 16px !important;
     }
 }
 
@@ -2914,18 +2944,17 @@ body {
     box-shadow: none !important;
 }
 
-.footer-tabs .tab.active {
-    color: var(--secondary-color) !important;
+.item-meta-row {
+    display: block !important;
+}
+
+.item-meta {
+    font-size: 12px !important;
+    line-height: 1.25 !important;
 }
 
 .category-showcase-grid {
-    display: grid !important;
-    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
-    gap: 4px 0 !important;
-    height: auto !important;
-    max-height: none !important;
-    overflow: hidden !important;
-    padding: 6px 8px 8px !important;
+    overflow: visible !important;
 }
 
 @media (max-width: 370px) {
@@ -2958,8 +2987,8 @@ body {
     padding: 0 !important;
 }
 
-.item-meta-row {
-    display: block !important;
+.category-landing-tile strong {
+    margin-bottom: 0 !important;
 }
 
 .items-row {
@@ -2972,15 +3001,6 @@ body {
 
 .items-row .empty-state {
     width: min(78vw, 360px);
-}
-
-.item-meta {
-    font-size: 12px !important;
-    line-height: 1.25 !important;
-}
-
-.category-landing-tile strong {
-    margin-bottom: 0 !important;
 }
 
 .category-landing-tile span {
@@ -3031,8 +3051,13 @@ html[data-theme="dark"] .seller-profile-card,
 html[data-theme="dark"] .review-card,
 html[data-theme="dark"] .empty-state,
 html[data-theme="dark"] .form-shell,
-html[data-theme="dark"] .profile-card {
-    background: rgba(23, 24, 42, 0.94) !important;
+html[data-theme="dark"] .profile-card,
+html[data-theme="dark"] .profile-summary-card,
+html[data-theme="dark"] .profile-info-row,
+html[data-theme="dark"] .promotion-inline-panel,
+html[data-theme="dark"] .promotion-inline-panel-muted,
+html[data-theme="dark"] .ad-option-card {
+    background: rgba(23, 24, 42, 0.96) !important;
     border-color: var(--border-color) !important;
     color: var(--text-color);
 }
@@ -3052,12 +3077,17 @@ html[data-theme="dark"] .search-trigger-input::placeholder {
 }
 
 html[data-theme="dark"] .category-showcase-grid {
-    background: rgba(16, 17, 32, 0.74) !important;
-    border-color: var(--border-color) !important;
+    background: transparent !important;
+    border-color: transparent !important;
 }
 
 html[data-theme="dark"] .category-tile::after {
-    background: linear-gradient(180deg, rgba(192, 132, 252, 0), rgba(192, 132, 252, 0.34), rgba(103, 199, 255, 0)) !important;
+    background: rgba(167, 139, 250, 0.26) !important;
+}
+
+html[data-theme="dark"] .category-tile strong,
+html[data-theme="dark"] .category-tile-all strong {
+    color: #d8daea !important;
 }
 
 html[data-theme="dark"] .category-tile.active strong,
@@ -3079,7 +3109,11 @@ html[data-theme="dark"] .footer-tabs::after {
 html[data-theme="dark"] .item-title,
 html[data-theme="dark"] .item-details-description,
 html[data-theme="dark"] .review-text,
-html[data-theme="dark"] .review-author-name {
+html[data-theme="dark"] .review-author-name,
+html[data-theme="dark"] .profile-summary-meta h3,
+html[data-theme="dark"] .profile-info-value,
+html[data-theme="dark"] .promotion-inline-panel h4,
+html[data-theme="dark"] .ad-option-card strong {
     color: #f8fafc !important;
 }
 
@@ -3087,8 +3121,49 @@ html[data-theme="dark"] .item-meta,
 html[data-theme="dark"] .item-details-meta span,
 html[data-theme="dark"] .review-meta,
 html[data-theme="dark"] .field-hint,
-html[data-theme="dark"] .info-text {
+html[data-theme="dark"] .profile-summary-subtitle,
+html[data-theme="dark"] .profile-info-label,
+html[data-theme="dark"] .promotion-inline-panel p,
+html[data-theme="dark"] .promotion-plan-card small {
     color: #c7c9d8 !important;
+}
+
+html[data-theme="dark"] .info-text,
+html[data-theme="dark"] .rating-summary.muted {
+    background: rgba(31, 32, 52, 0.96) !important;
+    border: 1px solid rgba(192, 132, 252, 0.18) !important;
+    color: #c7c9d8 !important;
+}
+
+html[data-theme="dark"] .price-type-options label {
+    background: rgba(31, 32, 52, 0.96) !important;
+    border-color: rgba(192, 132, 252, 0.22) !important;
+    color: #e7defc !important;
+}
+
+html[data-theme="dark"] .price-type-options input {
+    accent-color: var(--brand-violet);
+}
+
+html[data-theme="dark"] .promotion-plan-card {
+    background: rgba(31, 32, 52, 0.96) !important;
+    border-color: rgba(192, 132, 252, 0.24) !important;
+    box-shadow: 0 16px 30px rgba(0, 0, 0, 0.22);
+}
+
+html[data-theme="dark"] .promotion-plan-card.active {
+    border-color: rgba(103, 199, 255, 0.72) !important;
+    box-shadow: 0 0 0 3px rgba(103, 199, 255, 0.16), 0 16px 30px rgba(0, 0, 0, 0.22);
+}
+
+html[data-theme="dark"] .profile-edit-btn {
+    background: rgba(44, 42, 68, 0.96);
+    border-color: rgba(192, 132, 252, 0.26);
+    color: #e9ddff;
+}
+
+html[data-theme="dark"] .profile-summary-avatar .review-avatar-fallback {
+    color: #ffffff;
 }
 
 html[data-theme="dark"] .btn-primary {
