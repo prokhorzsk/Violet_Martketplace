@@ -680,6 +680,27 @@ function getAvatarFallbackStyle(seed = '') {
     return `background:${getAvatarFallbackGradient(seed)};color:#ffffff;`;
 }
 
+function getHeartIconMarkup(active = false) {
+    return `
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <defs>
+                <linearGradient id="heartGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#c084fc"></stop>
+                    <stop offset="100%" stop-color="#8b5cf6"></stop>
+                </linearGradient>
+            </defs>
+            <path
+                d="M12 20.7 4.9 13.8a4.9 4.9 0 0 1 6.9-6.9L12 7.1l.2-.2a4.9 4.9 0 0 1 6.9 6.9Z"
+                fill="${active ? 'url(#heartGradient)' : 'none'}"
+                stroke="url(#heartGradient)"
+                stroke-width="${active ? '2.3' : '1.9'}"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+            ></path>
+        </svg>
+    `;
+}
+
 function getAvatarMarkup(avatarUrl, fallbackText = 'Пользователь') {
     if (avatarUrl) {
         return `<img src="${avatarUrl}" alt="Аватар" class="review-avatar-image">`;
@@ -1349,6 +1370,21 @@ function renderPromotionOptions(formType) {
             <small>≈ ${plan.rub} ₽</small>
         </button>
     `).join('');
+}
+
+function syncReviewModalUi() {
+    const screenshotGroup = document.getElementById('reviewScreenshotGroup');
+    if (!screenshotGroup) {
+        return;
+    }
+
+    const hideScreenshot = isAdminUser();
+    screenshotGroup.classList.toggle('hidden', hideScreenshot);
+
+    if (hideScreenshot) {
+        state.reviewScreenshot = null;
+        renderImagePreview('reviewScreenshot');
+    }
 }
 
 window.selectPromotionPlan = function(formType, planKey) {
@@ -2162,16 +2198,6 @@ function renderListings(listings, containerId) {
         let content = `
             <div class="item-card-media">
                 <div class="item-badge">${badgeText}</div>
-                <button
-                    type="button"
-                    class="item-like-btn ${liked ? 'active' : ''}"
-                    data-like-button="${getItemKey(itemType, item.id)}"
-                    onclick="event.stopPropagation(); toggleItemLike('${item.id}', '${itemType}', this)"
-                    aria-label="${liked ? 'Убрать из сохраненных' : 'Сохранить объявление'}"
-                >
-                    <span>♥</span>
-                    <small>${likeCount}</small>
-                </button>
                 ${promotionBadge}
                 <div class="item-image ${isMedia ? '' : 'item-image-empty'}">
                     ${isMedia
@@ -2183,7 +2209,30 @@ function renderListings(listings, containerId) {
             </div>
         <div class="item-info">
                 ${statusBadge}
-                <div class="item-title">${escapeHtml(item.title)}</div>
+                <div class="item-title-row">
+                    <div class="item-title">${escapeHtml(item.title)}</div>
+                    <div class="item-card-side-actions">
+                        <button
+                            type="button"
+                            class="item-like-inline ${liked ? 'active' : ''}"
+                            data-like-button="${getItemKey(itemType, item.id)}"
+                            onclick="event.stopPropagation(); toggleItemLike('${item.id}', '${itemType}', this)"
+                            aria-label="${liked ? 'Убрать из сохраненных' : 'Сохранить объявление'}"
+                        >
+                            <span class="item-like-icon">${getHeartIconMarkup(liked)}</span>
+                            <small class="item-like-count ${likeCount > 0 ? '' : 'hidden'}">${likeCount}</small>
+                        </button>
+                        ${isAdminUser() ? `
+                            <button
+                                type="button"
+                                class="admin-remove-inline-btn"
+                                onclick="event.stopPropagation(); openAdminModerationModalById('${item.id}', '${itemType}')"
+                                aria-label="Действия администратора"
+                                title="Действия администратора"
+                            >⋯</button>
+                        ` : ''}
+                    </div>
+                </div>
                 <div class="item-price">${formatPrice(item.price, item.price_type)}</div>
                 ${renderItemRating(item)}
                 <div class="item-meta-row">
@@ -2208,19 +2257,6 @@ function renderListings(listings, containerId) {
         }
 
         card.innerHTML = content;
-        if (isAdminUser()) {
-            const adminButton = document.createElement('button');
-            adminButton.className = 'admin-remove-btn';
-            adminButton.type = 'button';
-            adminButton.textContent = '⋯';
-            adminButton.setAttribute('aria-label', 'Действия администратора');
-            adminButton.title = 'Действия администратора';
-            adminButton.addEventListener('click', (event) => {
-                event.stopPropagation();
-                window.openAdminModerationModal(item);
-            });
-            card.appendChild(adminButton);
-        }
         container.appendChild(card);
     });
 }
@@ -2288,9 +2324,14 @@ window.toggleItemLike = async function(itemId, itemType = 'listing', button = nu
 
         document.querySelectorAll(`[data-like-button="${getItemKey(itemType, itemId)}"]`).forEach((likeButton) => {
             likeButton.classList.toggle('active', result.liked);
+            const icon = likeButton.querySelector('.item-like-icon');
+            if (icon) {
+                icon.innerHTML = getHeartIconMarkup(result.liked);
+            }
             const counter = likeButton.querySelector('small');
             if (counter) {
                 counter.textContent = likeCount;
+                counter.classList.toggle('hidden', likeCount <= 0);
             }
             const label = likeButton.querySelector('strong');
             if (label) {
@@ -2371,7 +2412,7 @@ async function showItemDetails(item) {
         >
             <span>♥</span>
             <strong>${liked ? 'Сохранено' : 'Сохранить'}</strong>
-            <small>${likeCount}</small>
+            <small class="${likeCount > 0 ? '' : 'hidden'}">${likeCount}</small>
         </button>
         ${isOwner && selectedItem.expires_at ? `<div class="info-text">Активно до ${new Date(selectedItem.expires_at).toLocaleDateString('ru-RU')}</div>` : ''}
         ${selectedItem.is_premium ? `<div class="promotion-status">В первой линии${selectedItem.premium_expires_at ? ` до ${new Date(selectedItem.premium_expires_at).toLocaleDateString('ru-RU')}` : ''}</div>` : ''}
@@ -2526,9 +2567,6 @@ function renderReviewsMarkup(reviews, canModerate, emptyText = 'Пока нет 
             `).join('')}</div>`
             : '';
         const canDelete = canModerate || review.author_user_id === state.user?.id;
-        const screenshotLink = canModerate && review.screenshot_url
-            ? `<a class="review-screenshot-link" href="${review.screenshot_url}" target="_blank" rel="noreferrer">Скриншот</a>`
-            : '';
         const authorName = review.is_admin_seeded || canModerate
             ? `<div class="review-author-name">${escapeHtml(review.author_name || 'Пользователь')}</div>`
             : '';
@@ -2554,7 +2592,6 @@ function renderReviewsMarkup(reviews, canModerate, emptyText = 'Пока нет 
                         </div>
                     </div>
                     <div class="review-actions">
-                        ${screenshotLink}
                         ${authorProfileButton}
                     </div>
                 </div>
@@ -2761,6 +2798,7 @@ window.openReviewModal = function() {
     state.reviewImages = [];
     renderImagePreview('reviewScreenshot');
     renderImagePreview('reviewImages');
+    syncReviewModalUi();
     closeItemModal();
     document.getElementById('reviewModal').classList.remove('hidden');
 };
@@ -2874,6 +2912,7 @@ window.submitReview = async function() {
     const reviewType = document.getElementById('reviewType').value;
     const reviewRating = Number(document.getElementById('reviewRating').value || 5);
     const reviewText = document.getElementById('reviewText').value.trim();
+    const requiresScreenshot = !isAdminUser();
 
     if (!state.selectedItem) {
         alert('Сначала выберите товар');
@@ -2885,7 +2924,7 @@ window.submitReview = async function() {
         return;
     }
 
-    if (!state.reviewScreenshot) {
+    if (requiresScreenshot && !state.reviewScreenshot) {
         alert('Обязательно приложите скриншот переписки');
         return;
     }
@@ -3078,6 +3117,25 @@ window.openAdminModerationModal = function(item) {
     document.getElementById('adminModerationModal').classList.remove('hidden');
 };
 
+window.openAdminModerationModalById = function(itemId, itemType = 'listing') {
+    if (!isAdminUser()) {
+        return;
+    }
+
+    const item = [
+        ...state.currentListings,
+        ...state.homeListings,
+        ...state.myItems,
+        ...state.savedItems
+    ].find((entry) => entry.id === itemId && (entry.item_type || 'listing') === itemType);
+
+    if (!item) {
+        return;
+    }
+
+    window.openAdminModerationModal(item);
+};
+
 window.openAdminModerationModalFromDetails = function() {
     if (state.selectedItem) {
         window.openAdminModerationModal(state.selectedItem);
@@ -3129,6 +3187,37 @@ window.adminBoostSelectedItemLikes = async function() {
     } catch (error) {
         console.error('Error boosting likes:', error);
         alert(error.message || 'Ошибка при добавлении лайков');
+    }
+};
+
+window.adminPinSelectedItem = async function() {
+    const item = state.adminModerationItem || state.selectedItem;
+
+    if (!isAdminUser() || !item) {
+        return;
+    }
+
+    try {
+        const endpoint = item.item_type === 'service'
+            ? `/services/${item.id}/promotion/admin`
+            : `/listings/${item.id}/promotion/admin`;
+        const response = await fetch(`${API_BASE}${endpoint}`, {
+            method: 'POST',
+            headers: getAuthHeaders(),
+            body: JSON.stringify({ plan: 'month' })
+        });
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+            throw new Error(result.error || 'Не удалось закрепить объявление');
+        }
+
+        alert(`Объявление закреплено до ${new Date(result.expires_at).toLocaleDateString('ru-RU')}`);
+        closeAdminModerationModal();
+        await refreshListingsAfterModeration();
+    } catch (error) {
+        console.error('Error pinning item:', error);
+        alert(error.message || 'Ошибка закрепления');
     }
 };
 

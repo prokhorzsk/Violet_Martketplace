@@ -139,6 +139,18 @@ body {
     min-width: 0;
 }
 
+.brand-button {
+    padding: 0;
+    border: none;
+    background: transparent;
+    text-align: left;
+    cursor: pointer;
+}
+
+.brand-button:hover {
+    opacity: 0.92;
+}
+
 .brand-mark {
     display: grid;
     grid-template-columns: repeat(2, 14px);
@@ -1342,34 +1354,10 @@ textarea {
     box-shadow: var(--shadow-soft);
     border: 1px solid rgba(229, 231, 235, 0.92);
     cursor: pointer;
-    transition: transform 0.3s, box-shadow 0.3s, border-color 0.3s;
-}
-
-.admin-remove-btn {
-    position: absolute;
-    top: 54px;
-    right: 12px;
-    z-index: 4;
-    width: 34px;
-    height: 34px;
-    border: none;
-    border-radius: 50%;
-    background: transparent;
-    color: rgba(15, 23, 42, 0.58);
-    font-size: 22px;
-    line-height: 1;
-    font-weight: 900;
-    cursor: pointer;
-    box-shadow: none;
-}
-
-.admin-remove-btn:hover {
-    background: transparent;
-    color: var(--danger-color);
+    transition: box-shadow 0.3s, border-color 0.3s;
 }
 
 .item-card:hover {
-    transform: translateY(-4px);
     box-shadow: var(--shadow);
     border-color: rgba(139, 92, 246, 0.22);
 }
@@ -1500,6 +1488,14 @@ textarea {
     margin-bottom: 5px;
 }
 
+.item-title-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+    align-items: start;
+    margin-bottom: 7px;
+}
+
 .item-title {
     display: -webkit-box;
     overflow: hidden;
@@ -1509,8 +1505,69 @@ textarea {
     font-family: 'SF Pro Text', Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     font-weight: 400;
     font-size: 14px;
-    margin-bottom: 7px;
+    margin-bottom: 0;
     line-height: 1.35;
+}
+
+.item-like-inline {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 34px;
+    height: 34px;
+    padding: 0 2px;
+    border: none;
+    background: transparent;
+    color: rgba(17, 24, 39, 0.78);
+    cursor: pointer;
+    gap: 4px;
+}
+
+.item-like-inline svg {
+    width: 26px;
+    height: 26px;
+    display: block;
+    flex-shrink: 0;
+}
+
+.item-like-inline.active {
+    color: var(--text-color);
+}
+
+.item-like-count {
+    color: var(--text-color);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.item-like-inline:hover {
+    opacity: 0.72;
+}
+
+.item-card-side-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    flex-shrink: 0;
+}
+
+.admin-remove-inline-btn {
+    width: 34px;
+    height: 28px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: rgba(15, 23, 42, 0.72);
+    font-size: 22px;
+    line-height: 1;
+    font-weight: 900;
+    cursor: pointer;
+}
+
+.admin-remove-inline-btn:hover {
+    opacity: 0.72;
 }
 
 .item-price {
@@ -1730,6 +1787,11 @@ textarea {
     border-radius: 18px;
     background: rgba(255, 255, 255, 0.82);
     border: 1px solid rgba(229, 231, 235, 0.9);
+}
+
+.promotion-standalone-panel {
+    margin-top: 18px;
+    box-shadow: var(--shadow-soft);
 }
 
 .promotion-inline-panel h4 {
