@@ -1,5 +1,6 @@
 const tg = window.Telegram?.WebApp;
 const DEFAULT_MAX_IMAGE_COUNT = 5;
+const DEFAULT_LISTING_IMAGE_COUNT = 6;
 const ADMIN_MAX_IMAGE_COUNT = 10;
 const DEFAULT_MAX_IMAGE_SIZE_BYTES = 2 * 1024 * 1024;
 const ADMIN_MAX_IMAGE_SIZE_BYTES = 4 * 1024 * 1024;
@@ -26,6 +27,7 @@ const CATEGORY_SHOWCASE_LABELS = {
     'cat-11': 'Работа',
     'cat-12': 'Бесплатно',
     'cat-14': 'Медицина',
+    'cat-17': 'Косметика и уход',
     'cat-15': 'Вакансии',
     'cat-16': 'Прочее'
 };
@@ -50,6 +52,7 @@ const CATEGORY_IMAGE_MAP = {
     'cat-13': 'assets/categories/afisha.svg',
     'cat-14': 'assets/categories/medicine.svg',
     'cat-15': 'assets/categories/work.svg',
+    'cat-17': 'assets/categories/other.svg',
     'cat-16': 'assets/categories/other.svg',
  };
 
@@ -261,7 +264,11 @@ function isAdminUser() {
     return state.user?.is_admin === true || state.user?.is_admin === 1;
 }
 
-function getMaxImageCount() {
+function getMaxImageCount(type = '') {
+    if (['images', 'serviceImages', 'editImages'].includes(type)) {
+        return isAdminUser() ? ADMIN_MAX_IMAGE_COUNT : DEFAULT_LISTING_IMAGE_COUNT;
+    }
+
     return isAdminUser() ? ADMIN_MAX_IMAGE_COUNT : DEFAULT_MAX_IMAGE_COUNT;
 }
 
@@ -307,7 +314,7 @@ function formatPrice(value, priceType = '') {
 
 function getMediaLimitText() {
     const maxVideoMb = Math.round(getMaxVideoSizeBytes() / (1024 * 1024));
-    return `${getMaxImageCount()} файлов, видео до ${maxVideoMb} МБ`;
+    return `${getMaxImageCount('images')} файлов, видео до ${maxVideoMb} МБ`;
 }
 
 function escapeHtml(value = '') {
@@ -524,6 +531,18 @@ function markLikedItems(items) {
 }
 
 function sortPublications(items, preferredCategoryId = '') {
+    const isPremiumActive = (item) => {
+        if (item.is_premium !== true && item.is_premium !== 1) {
+            return false;
+        }
+
+        if (!item.premium_expires_at) {
+            return true;
+        }
+
+        return new Date(item.premium_expires_at) > new Date();
+    };
+
     const isPreferred = (item) => {
         if (!preferredCategoryId) {
             return false;
@@ -537,6 +556,13 @@ function sortPublications(items, preferredCategoryId = '') {
     };
 
     return [...items].sort((a, b) => {
+        const aPremium = isPremiumActive(a) ? 0 : 1;
+        const bPremium = isPremiumActive(b) ? 0 : 1;
+
+        if (aPremium !== bPremium) {
+            return aPremium - bPremium;
+        }
+
         const aPreferred = isPreferred(a) ? 0 : 1;
         const bPreferred = isPreferred(b) ? 0 : 1;
 
@@ -803,6 +829,38 @@ async function loadReferences() {
     }
 }
 
+function renderHeroAd(heroAd) {
+    const banner = document.getElementById('promoBannerSection');
+    const title = document.getElementById('promoBannerTitle');
+    const text = document.getElementById('promoBannerText');
+    const image = document.getElementById('promoBannerImage');
+
+    if (!banner || !title || !text || !image || !heroAd) {
+        return;
+    }
+
+    title.textContent = heroAd.title || 'Покупайте и продавайте по всей Черногории';
+    text.innerHTML = `${escapeHtml(heroAd.description || 'Недвижимость, авто, услуги и подработка')}<br><span>${escapeHtml(heroAd.details || 'в привычном формате объявлений.')} <a href="#" class="rules-link" onclick="openPlatformRulesModal(); return false;">Подробнее о правилах платформы</a></span>`;
+    image.src = heroAd.image_url || 'assets/IMG_5898.PNG';
+    image.alt = escapeHtml(heroAd.title || 'Violet');
+    banner.classList.toggle('promo-banner-custom', heroAd.is_custom === true);
+}
+
+async function loadHeroAd() {
+    try {
+        const response = await fetch(`${API_BASE}/reference/hero-ad`);
+        const heroAd = await response.json();
+
+        if (!response.ok) {
+            throw new Error(heroAd.error || 'Не удалось загрузить верхний блок');
+        }
+
+        renderHeroAd(heroAd);
+    } catch (error) {
+        console.error('Error loading hero ad:', error);
+    }
+}
+
 function populateSelectElement(select, options, placeholder) {
     if (!select) {
         return;
@@ -854,6 +912,7 @@ function populateSelects() {
 async function showMainApp() {
     document.getElementById('mainApp').classList.remove('hidden');
     updateProfileButtonAvatar();
+    await loadHeroAd();
     setSearchViewMode('home');
     await loadSavedItems(false);
     loadRandomListings();
@@ -1735,7 +1794,7 @@ function attachListingDraftListeners() {
 function handleImageSelect(e, type) {
     const files = Array.from(e.target.files);
     state[type] = state[type] || [];
-    const maxImageCount = getMaxImageCount();
+    const maxImageCount = getMaxImageCount(type);
 
     if (state[type].length + files.length > maxImageCount) {
         alert(`Можно добавить не более ${maxImageCount} фотографий`);
@@ -2184,9 +2243,6 @@ function renderListings(listings, containerId) {
         const subcategoryName = getListingSubcategoryName(item.category_id, item.subcategory);
         const badgeText = subcategoryName || categoryName;
         const itemType = item.item_type || 'listing';
-        const promotionBadge = item.is_premium
-            ? '<div class="promotion-card-label">Продвигается</div>'
-            : '';
         const liked = isItemLiked(item);
         const likeCount = Number(item.like_count || 0);
         const statusBadge = item.status === 'archived'
@@ -2198,7 +2254,6 @@ function renderListings(listings, containerId) {
         let content = `
             <div class="item-card-media">
                 <div class="item-badge">${badgeText}</div>
-                ${promotionBadge}
                 <div class="item-image ${isMedia ? '' : 'item-image-empty'}">
                     ${isMedia
                         ? isMediaVideo(image)
@@ -3114,6 +3169,18 @@ window.openAdminModerationModal = function(item) {
 
     document.getElementById('adminModerationInfo').textContent =
         `Выберите действие для публикации «${state.adminModerationItem.title}».`;
+
+    const moderationActions = document.querySelector('#adminModerationModal .moderation-actions');
+    if (moderationActions && !moderationActions.querySelector('[data-admin-edit-btn]')) {
+        const editButton = document.createElement('button');
+        editButton.type = 'button';
+        editButton.className = 'btn btn-secondary btn-block';
+        editButton.dataset.adminEditBtn = 'true';
+        editButton.textContent = 'Редактировать';
+        editButton.onclick = () => window.adminEditSelectedItem();
+        moderationActions.prepend(editButton);
+    }
+
     document.getElementById('adminModerationModal').classList.remove('hidden');
 };
 
@@ -3389,9 +3456,7 @@ window.closePlatformRulesModal = function() {
     document.getElementById('platformRulesModal').classList.add('hidden');
 };
 
-window.editItem = function(itemId, itemType = 'listing') {
-    const item = state.myItems.find((entry) => entry.id === itemId && entry.item_type === itemType);
-
+function openEditItemModal(item) {
     if (!item) {
         alert('Объявление не найдено');
         return;
@@ -3410,12 +3475,28 @@ window.editItem = function(itemId, itemType = 'listing') {
     setPriceType('edit', item.price_type === 'request' ? '' : item.price_type || '');
     renderImagePreview('editImages');
     document.getElementById('editItemModal').classList.remove('hidden');
+}
+
+window.editItem = function(itemId, itemType = 'listing') {
+    const item = state.myItems.find((entry) => entry.id === itemId && entry.item_type === itemType);
+    openEditItemModal(item);
 };
 
 window.closeEditItemModal = function() {
     document.getElementById('editItemModal').classList.add('hidden');
     state.editingItem = null;
     state.editImages = [];
+};
+
+window.adminEditSelectedItem = function() {
+    const item = state.adminModerationItem || state.selectedItem;
+
+    if (!isAdminUser() || !item) {
+        return;
+    }
+
+    closeAdminModerationModal();
+    openEditItemModal(item);
 };
 
 async function handleEditItemSubmit(event) {
@@ -3432,7 +3513,9 @@ async function handleEditItemSubmit(event) {
 
     const pricePayload = getPricePayload(document.getElementById('editPrice').value, 'edit');
     const payload = {
-        user_id: state.user.id,
+        user_id: isAdminUser()
+            ? (state.editingItem.user_id || state.user.id)
+            : state.user.id,
         title: document.getElementById('editTitle').value.trim(),
         description: document.getElementById('editDescription').value.trim(),
         category_id: document.getElementById('editCategory').value,
@@ -3465,10 +3548,19 @@ async function handleEditItemSubmit(event) {
             throw new Error(result.error || 'Не удалось сохранить изменения');
         }
 
+        const updatedItem = result.listing || result.service || null;
+        if (updatedItem) {
+            syncPublicationState(updatedItem);
+            refreshRenderedListings();
+        }
+
         alert('Изменения сохранены');
         closeEditItemModal();
-        await loadMyItems();
-        await loadRandomListings();
+        await refreshListingsAfterModeration();
+
+        if (updatedItem && state.selectedItem && getPublicationKey(state.selectedItem) === getPublicationKey(updatedItem)) {
+            await showItemDetails(updatedItem);
+        }
     } catch (error) {
         console.error('Error updating item:', error);
         alert(error.message || 'Ошибка при сохранении');

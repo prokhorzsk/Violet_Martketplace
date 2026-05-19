@@ -1,3 +1,5 @@
+const http = require('http');
+const https = require('https');
 const TelegramBot = require('node-telegram-bot-api');
 const Listing = require('./models/Listing');
 const Service = require('./models/Service');
@@ -195,6 +197,7 @@ async function sendHelp(bot, msg) {
     ? '\n\nКоманды администратора:\n' +
       '/unban <id> - разбанить пользователя по ID или Telegram ID\n' +
       '/ad_create - создать рекламу в верхнем блоке\n' +
+      '/ad_photo - заменить только фото в верхнем блоке\n' +
       '/ad_reset - вернуть стандартный верхний блок\n' +
       '/channel_post - написать пост в канал с кнопкой\n' +
       '/cancel - отменить текущее действие'
@@ -212,14 +215,32 @@ async function sendHelp(bot, msg) {
 
 async function downloadTelegramPhotoAsDataUrl(bot, fileId) {
   const fileUrl = await bot.getFileLink(fileId);
-  const response = await fetch(fileUrl);
+  const url = new URL(fileUrl);
+  const transport = url.protocol === 'http:' ? http : https;
 
-  if (!response.ok) {
-    throw new Error(`Не удалось скачать фото из Telegram: ${response.status}`);
-  }
+  const { contentType, buffer } = await new Promise((resolve, reject) => {
+    const request = transport.get(url, (response) => {
+      if (response.statusCode && response.statusCode >= 400) {
+        response.resume();
+        reject(new Error(`Не удалось скачать фото из Telegram: ${response.statusCode}`));
+        return;
+      }
 
-  const contentType = response.headers.get('content-type') || 'image/jpeg';
-  const buffer = Buffer.from(await response.arrayBuffer());
+      const chunks = [];
+      response.on('data', (chunk) => chunks.push(chunk));
+      response.on('end', () => {
+        resolve({
+          contentType: response.headers['content-type'] || 'image/jpeg',
+          buffer: Buffer.concat(chunks)
+        });
+      });
+    });
+
+    request.on('error', (error) => {
+      reject(new Error(`Не удалось скачать фото из Telegram: ${error.message}`));
+    });
+  });
+
   return `data:${contentType};base64,${buffer.toString('base64')}`;
 }
 
@@ -232,10 +253,27 @@ async function saveHeroAdFromTelegramPhoto(bot, session, fileId) {
   return AppSettings.set(HERO_AD_SETTING_KEY, {
     title: session.title,
     description: session.description,
+    details: session.details || 'в привычном формате объявлений.',
     image_url: imageUrl,
     is_custom: true,
     updated_at: new Date().toISOString()
   });
+}
+
+async function startHeroAdPhotoUpdate(bot, msg) {
+  if (!isAdminMessage(msg)) {
+    await bot.sendMessage(msg.chat.id, 'Команда доступна только администратору.');
+    return;
+  }
+
+  const currentHeroAd = await AppSettings.get(HERO_AD_SETTING_KEY);
+  adminAdSessions.set(String(msg.chat.id), {
+    step: 'photo_only',
+    title: currentHeroAd?.title || 'Покупайте и продавайте по всей Черногории',
+    description: currentHeroAd?.description || 'Недвижимость, авто, услуги и подработка',
+    details: currentHeroAd?.details || 'в привычном формате объявлений.'
+  });
+  await bot.sendMessage(msg.chat.id, 'Отправьте новое фото для верхнего блока. Для отмены: /cancel');
 }
 
 async function handleUnbanCommand(bot, msg, args) {
@@ -266,7 +304,11 @@ async function startHeroAdCreation(bot, msg) {
     return;
   }
 
-  adminAdSessions.set(String(msg.chat.id), { step: 'title' });
+  const currentHeroAd = await AppSettings.get(HERO_AD_SETTING_KEY);
+  adminAdSessions.set(String(msg.chat.id), {
+    step: 'title',
+    details: currentHeroAd?.details || 'в привычном формате объявлений.'
+  });
   await bot.sendMessage(msg.chat.id, 'Введите заголовок рекламного блока. Для отмены: /cancel');
 }
 
@@ -451,9 +493,35 @@ async function handleHeroAdSession(bot, msg) {
       return true;
     }
 
-    await saveHeroAdFromTelegramPhoto(bot, session, photo.file_id);
-    adminAdSessions.delete(chatId);
-    await bot.sendMessage(msg.chat.id, 'Реклама обновлена и появится в верхнем блоке приложения.');
+    try {
+      await saveHeroAdFromTelegramPhoto(bot, session, photo.file_id);
+      adminAdSessions.delete(chatId);
+      await bot.sendMessage(msg.chat.id, 'Реклама обновлена и появится в верхнем блоке приложения.');
+    } catch (error) {
+      botDiagnostics.lastError = error.message;
+      console.error('Error saving hero ad photo:', error);
+      await bot.sendMessage(msg.chat.id, `Не удалось загрузить фото баннера.\n\nОшибка: ${error.message}`);
+    }
+    return true;
+  }
+
+  if (session.step === 'photo_only') {
+    const photo = Array.isArray(msg.photo) ? msg.photo[msg.photo.length - 1] : null;
+
+    if (!photo?.file_id) {
+      await bot.sendMessage(msg.chat.id, 'Нужно отправить фото. Для отмены: /cancel');
+      return true;
+    }
+
+    try {
+      await saveHeroAdFromTelegramPhoto(bot, session, photo.file_id);
+      adminAdSessions.delete(chatId);
+      await bot.sendMessage(msg.chat.id, 'Фото верхнего блока обновлено и загружено в Cloudinary.');
+    } catch (error) {
+      botDiagnostics.lastError = error.message;
+      console.error('Error updating hero ad photo:', error);
+      await bot.sendMessage(msg.chat.id, `Не удалось загрузить фото баннера.\n\nОшибка: ${error.message}`);
+    }
     return true;
   }
 
@@ -554,6 +622,11 @@ function registerHandlers(bot) {
 
       if (command === '/ad_create' || command === '/create_ad' || command === '/реклама') {
         await startHeroAdCreation(bot, msg);
+        return;
+      }
+
+      if (command === '/ad_photo' || command === '/hero_photo' || command === '/фото_баннера') {
+        await startHeroAdPhotoUpdate(bot, msg);
         return;
       }
 
