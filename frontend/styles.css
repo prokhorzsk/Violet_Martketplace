@@ -1,8 +1,8 @@
 @font-face {
-    font-family: "UnifrakturCook";
-    src: url("assets/UnifrakturCook-Bold.ttf") format("truetype");
+    font-family: "Marck Script";
+    src: url("assets/MarckScript-Regular.ttf") format("truetype");
     font-style: normal;
-    font-weight: 700;
+    font-weight: 400;
     font-display: swap;
 }
 
@@ -183,11 +183,12 @@ body {
 }
 
 .brand-title {
-    font-family: "UnifrakturCook", "Old English Text MT", fantasy;
-    font-size: 28px;
-    font-weight: 700;
-    line-height: 0.9;
-    letter-spacing: 0;
+    font-family: "Marck Script", "Segoe Script", cursive;
+    font-size: 29px;
+    font-weight: 400;
+    font-style: italic;
+    line-height: 1;
+    letter-spacing: 0.01em;
 }
 
 .brand-subtitle {
@@ -2970,7 +2971,7 @@ html[data-theme="dark"] .media-picker-button {
     }
 
     .brand-title {
-        font-size: 24px;
+        font-size: 27px;
     }
 
     .footer-tabs {
