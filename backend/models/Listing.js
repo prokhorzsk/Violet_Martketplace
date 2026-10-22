@@ -24,7 +24,7 @@ function withParsedImages(row) {
   };
 }
 
-function getNextExpiry(days = 30) {
+function getNextExpiry(days = 60) {
   return new Date(Date.now() + (days * 24 * 60 * 60 * 1000)).toISOString();
 }
 
@@ -243,7 +243,7 @@ class Listing {
     return result.changes > 0 ? nextExpiry.toISOString() : null;
   }
 
-  static async activatePublication(id, days = 30) {
+  static async activatePublication(id, days = 60) {
     const expiresAt = getNextExpiry(days);
     const result = await db.run(
       `UPDATE listings
@@ -257,6 +257,22 @@ class Listing {
     );
 
     return result.changes > 0 ? expiresAt : null;
+  }
+
+  static async extendActiveExpirations(days = 30) {
+    const intervalModifier = `+${Number(days) || 30} days`;
+    const result = db.getDialect() === 'postgres'
+      ? await db.run(
+        `UPDATE listings SET expires_at = expires_at + ($1 * INTERVAL '1 day'), updated_at = CURRENT_TIMESTAMP
+         WHERE status = 'active' AND expires_at IS NOT NULL`,
+        [Number(days) || 30]
+      )
+      : await db.run(
+        `UPDATE listings SET expires_at = datetime(expires_at, $1), updated_at = CURRENT_TIMESTAMP
+         WHERE status = 'active' AND expires_at IS NOT NULL`,
+        [intervalModifier]
+      );
+    return result.changes || 0;
   }
 
   static async findExpiredActive() {

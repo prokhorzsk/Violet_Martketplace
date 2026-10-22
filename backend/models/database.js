@@ -450,11 +450,11 @@ async function applyMigrations() {
   await ensureColumn('reviews', 'is_admin_seeded', 'BOOLEAN DEFAULT FALSE');
 
   if (dialect === 'postgres') {
-    await pgPool.query(`UPDATE listings SET expires_at = created_at + INTERVAL '30 days' WHERE expires_at IS NULL`);
-    await pgPool.query(`UPDATE services SET expires_at = created_at + INTERVAL '30 days' WHERE expires_at IS NULL AND status = 'active'`);
+    await pgPool.query(`UPDATE listings SET expires_at = created_at + INTERVAL '60 days' WHERE expires_at IS NULL`);
+    await pgPool.query(`UPDATE services SET expires_at = created_at + INTERVAL '60 days' WHERE expires_at IS NULL AND status = 'active'`);
   } else {
-    await sqliteRun(`UPDATE listings SET expires_at = datetime(created_at, '+30 days') WHERE expires_at IS NULL`);
-    await sqliteRun(`UPDATE services SET expires_at = datetime(created_at, '+30 days') WHERE expires_at IS NULL AND status = 'active'`);
+    await sqliteRun(`UPDATE listings SET expires_at = datetime(created_at, '+60 days') WHERE expires_at IS NULL`);
+    await sqliteRun(`UPDATE services SET expires_at = datetime(created_at, '+60 days') WHERE expires_at IS NULL AND status = 'active'`);
   }
 }
 

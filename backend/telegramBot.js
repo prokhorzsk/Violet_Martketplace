@@ -30,7 +30,7 @@ const PROMOTION_PLANS = {
   month: { days: 30, stars: 250, label: '1 месяц' }
 };
 const SERVICE_PUBLICATION_PLANS = {
-  month: { days: 30, stars: 100, label: '1 месяц' }
+  month: { days: 60, stars: 100, label: '2 месяца' }
 };
 const HERO_AD_SETTING_KEY = 'hero_ad';
 const DEFAULT_CHANNEL_ID = '-1003793027909';
@@ -695,6 +695,66 @@ function registerHandlers(bot) {
         msg.chat.id,
         `Не удалось обработать сообщение. Напишите напрямую: @${getSupportUsername()}`
       ).catch(() => {});
+    }
+  });
+
+  bot.on('callback_query', async (query) => {
+    botDiagnostics.lastProcessedUpdateAt = new Date().toISOString();
+    botDiagnostics.lastProcessedUpdateType = 'callback_query';
+
+    const match = String(query.data || '').match(/^reactivate:(listing|service):([a-f0-9-]+)$/i);
+    if (!match) {
+      return;
+    }
+
+    try {
+      const [, itemType, itemId] = match;
+      const model = itemType === 'service' ? Service : Listing;
+      const publication = await model.findById(itemId);
+
+      if (!publication) {
+        await bot.answerCallbackQuery(query.id, { text: 'Публикация не найдена', show_alert: true });
+        return;
+      }
+
+      const author = await User.findById(publication.user_id);
+      if (!author || String(author.telegram_id) !== String(query.from?.id || '')) {
+        await bot.answerCallbackQuery(query.id, { text: 'Эта публикация принадлежит другому пользователю', show_alert: true });
+        return;
+      }
+
+      if (publication.status === 'active') {
+        await bot.answerCallbackQuery(query.id, { text: 'Публикация уже активна', show_alert: true });
+        return;
+      }
+
+      const expiresAt = itemType === 'service'
+        ? await Service.activatePublication(itemId, 60, Boolean(publication.is_paid))
+        : await Listing.activatePublication(itemId, 60);
+
+      if (!expiresAt) {
+        await bot.answerCallbackQuery(query.id, { text: 'Не удалось активировать публикацию', show_alert: true });
+        return;
+      }
+
+      await bot.answerCallbackQuery(query.id, { text: 'Публикация активирована на 2 месяца' });
+      if (query.message) {
+        await bot.editMessageText(
+          `Публикация «${publication.title}» снова активна.\n\nАктивно до: ${new Date(expiresAt).toLocaleDateString('ru-RU')}`,
+          {
+            chat_id: query.message.chat.id,
+            message_id: query.message.message_id,
+            reply_markup: { inline_keyboard: [] }
+          }
+        );
+      }
+    } catch (error) {
+      botDiagnostics.lastError = error.message;
+      console.error('Error reactivating publication from notification:', error);
+      await bot.answerCallbackQuery(query.id, {
+        text: 'Не удалось активировать публикацию. Попробуйте позже.',
+        show_alert: true
+      }).catch(() => {});
     }
   });
 

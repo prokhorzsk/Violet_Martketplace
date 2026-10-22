@@ -4,7 +4,7 @@ const Service = require('../models/Service');
 function buildExpiryMessage(title) {
   return (
     `Ваша публикация «${title}» истекла и перенесена в архив.\n\n` +
-    'Чтобы бесплатно продлить ее еще на 1 месяц, активируйте ее повторно в приложении, в разделе «Мои объявления».'
+    'Нажмите кнопку ниже, чтобы бесплатно активировать её ещё на 2 месяца.'
   );
 }
 
@@ -26,7 +26,14 @@ async function archiveExpiredPublications(bot) {
 
     if (archived && bot && publication.telegram_id) {
       try {
-        await bot.sendMessage(publication.telegram_id, buildExpiryMessage(publication.title));
+        await bot.sendMessage(publication.telegram_id, buildExpiryMessage(publication.title), {
+          reply_markup: {
+            inline_keyboard: [[{
+              text: 'Активировать ещё на 2 месяца',
+              callback_data: `reactivate:${publication.type}:${publication.id}`
+            }]]
+          }
+        });
       } catch (error) {
         console.error('Failed to send publication expiry notification:', error);
       }

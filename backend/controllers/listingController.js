@@ -338,7 +338,7 @@ async function reactivateListing(req, res) {
       return res.status(404).json({ error: 'Объявление не найдено' });
     }
 
-    const expiresAt = await Listing.activatePublication(listing_id, 30);
+    const expiresAt = await Listing.activatePublication(listing_id, 60);
     res.json({ success: Boolean(expiresAt), expires_at: expiresAt });
   } catch (error) {
     console.error('Error reactivating listing:', error);

@@ -15,7 +15,7 @@ const CLOTHING_CATEGORY_ID = 'cat-5';
 const SERVICE_CATEGORY_ID = 'cat-8';
 const OTHER_SUBCATEGORY = { id: 'other', name: 'Прочее' };
 const SUPPORT_LINK = 'https://t.me/helionstudio';
-const SERVICE_PUBLICATION_PLAN = { key: 'month', label: '1 месяц', stars: 100, rub: 182 };
+const SERVICE_PUBLICATION_PLAN = { key: 'month', label: '2 месяца', stars: 100, rub: 182 };
 const CATEGORY_SHOWCASE_LABELS = {
     'cat-1': 'Техника',
     'cat-2': 'Авто',
@@ -2944,7 +2944,7 @@ window.openPromotionModal = function(listingId, title = 'объявление', 
     modal.classList.toggle('promotion-modal-post-publish', afterPublish);
     modalTitle.textContent = afterPublish ? 'Публикация готова' : 'Продвижение на первую линию';
     document.getElementById('promotionTargetInfo').textContent = afterPublish
-        ? `Хотите ненадолго поднять «${title}» в первую линию? Это необязательно.`
+        ? `Хотите также поднять «${title}» в первую линию?`
         : `Выберите срок продвижения для публикации: ${title}`;
     publishedMark.classList.toggle('hidden', !afterPublish);
     skipButton.classList.toggle('hidden', !afterPublish);
@@ -3233,7 +3233,7 @@ window.reactivateItem = async function(itemId, itemType = 'listing') {
             return;
         }
 
-        alert('Публикация активирована на 1 месяц');
+        alert('Публикация активирована на 2 месяца');
         await loadMyItems();
         await loadRandomListings();
         await refreshServicePublicationRequirement();

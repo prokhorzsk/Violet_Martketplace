@@ -16,6 +16,9 @@ const { healthCheck, initializeDatabase, close } = require('./models/database');
 const { getTelegramBotStatus, startTelegramBot, stopTelegramBot } = require('./telegramBot');
 const { isCloudinaryConfigured } = require('./utils/cloudinary');
 const { archiveExpiredPublications } = require('./utils/publicationExpiry');
+const Listing = require('./models/Listing');
+const Service = require('./models/Service');
+const AppSettings = require('./models/AppSettings');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -81,6 +84,19 @@ async function startServer() {
   try {
     await initializeDatabase();
     await initializeData();
+
+    const durationMigrationKey = 'publication_duration_60_days_applied';
+    if (!await AppSettings.get(durationMigrationKey)) {
+      const [listingsExtended, servicesExtended] = await Promise.all([
+        Listing.extendActiveExpirations(30),
+        Service.extendActiveExpirations(30)
+      ]);
+      await AppSettings.set(durationMigrationKey, {
+        applied_at: new Date().toISOString(),
+        listings_extended: listingsExtended,
+        services_extended: servicesExtended
+      });
+    }
 
     serverInstance = app.listen(PORT, async () => {
       console.log(`Server running on port ${PORT}`);

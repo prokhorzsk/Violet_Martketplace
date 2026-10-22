@@ -119,7 +119,7 @@ async function createService(req, res) {
     const requiresPaidPublication = !isAdminRequester && !canAdd;
 
     if (requiresPaidPublication && publication_plan !== 'month') {
-      return res.status(402).json({ error: 'Для публикации дополнительной услуги нужно оплатить размещение на 1 месяц' });
+      return res.status(402).json({ error: 'Для публикации дополнительной услуги нужно оплатить размещение на 2 месяца' });
     }
 
     const bot = requiresPaidPublication ? getTelegramBot() : null;
@@ -433,7 +433,7 @@ async function reactivateService(req, res) {
       return res.status(404).json({ error: 'Услуга не найдена' });
     }
 
-    const expiresAt = await Service.activatePublication(service_id, 30, Boolean(service.is_paid));
+    const expiresAt = await Service.activatePublication(service_id, 60, Boolean(service.is_paid));
     return res.json({ success: Boolean(expiresAt), expires_at: expiresAt });
   } catch (error) {
     console.error('Error reactivating service:', error);
