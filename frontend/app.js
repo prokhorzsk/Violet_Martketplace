@@ -248,6 +248,12 @@ function getAuthHeaders(includeJson = true) {
         headers['x-user-id'] = state.user.id;
     }
 
+    // Signed Telegram initData: the server verifies its HMAC and takes the user ID from it.
+    if (tg?.initData) {
+        headers['x-telegram-init-data'] = tg.initData;
+    }
+
+    // Unsigned ID is accepted only when the server runs with TELEGRAM_AUTH_MODE=optional (local browser testing).
     const telegramId = getTelegramId();
     if (telegramId) {
         headers['x-telegram-id'] = telegramId;
@@ -2306,7 +2312,7 @@ function renderListings(listings, containerId) {
                 ? `<button onclick="event.stopPropagation(); reactivateItem('${item.id}', '${itemType}')">Активировать</button>`
                 : item.status === 'pending_payment'
                     ? `<button onclick="event.stopPropagation(); payServicePublication('${item.id}')">Оплатить публикацию</button>`
-                    : `<button onclick="event.stopPropagation(); openPromotionModal('${item.id}', '${String(item.title).replace(/'/g, '&#39;')}', '${itemType}')">Продвинуть</button>`;
+                    : `<button onclick="event.stopPropagation(); openPromotionModal('${item.id}', ${escapeHtml(JSON.stringify(String(item.title)))}, '${itemType}')">Продвинуть</button>`;
             content += `
                 <div class="item-actions">
                     <button onclick="event.stopPropagation(); editItem('${item.id}', '${itemType}')">Редактировать</button>
@@ -2454,11 +2460,11 @@ async function showItemDetails(item) {
         <div class="item-details-shell">
         <div class="item-details-topline">
             <span class="item-detail-chip">${categoryName}</span>
-            ${subcategoryName ? `<span class="item-detail-chip item-detail-chip-muted">${subcategoryName}</span>` : ''}
+            ${subcategoryName ? `<span class="item-detail-chip item-detail-chip-muted">${escapeHtml(subcategoryName)}</span>` : ''}
             ${ownerAction || adminAction}
         </div>
         ${statusLine}
-        <h2>${selectedItem.title}</h2>
+        <h2>${escapeHtml(selectedItem.title)}</h2>
         <div class="item-details-meta">
             <span>${getCityName(selectedItem.city_id || selectedItem.city)}</span>
             <span>${new Date(selectedItem.created_at).toLocaleDateString('ru-RU')}</span>

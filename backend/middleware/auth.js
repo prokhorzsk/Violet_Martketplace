@@ -16,13 +16,13 @@ function authMiddleware(req, res, next) {
     next();
 }
 
+/**
+ * Telegram ID of the requester.
+ * Comes from signed Mini App initData (see security/telegramAuth.js); client-supplied
+ * IDs in the body or query string are never trusted.
+ */
 function getRequesterTelegramId(req) {
-    return String(
-        req.headers['x-telegram-id'] ||
-        req.body?.telegram_id ||
-        req.query?.telegram_id ||
-        ''
-    ).trim();
+    return String(req.telegramAuth?.telegramId || '').trim();
 }
 
 function getAdminTelegramIds() {

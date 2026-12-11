@@ -35,7 +35,14 @@ async function getTelegramProfileAbout(telegramId) {
 
 async function register(req, res) {
   try {
-    const { telegram_id, first_name = '', last_name = '', username = '', avatar_url = '', about = '' } = req.body;
+    const verifiedUser = req.telegramAuth?.verified ? req.telegramAuth.user : null;
+    // Identity always comes from the authenticated request, not from the request body.
+    const telegram_id = getRequesterTelegramId(req);
+    const first_name = String(verifiedUser?.first_name ?? req.body.first_name ?? '').slice(0, 64);
+    const last_name = String(verifiedUser?.last_name ?? req.body.last_name ?? '').slice(0, 64);
+    const username = String(verifiedUser?.username ?? req.body.username ?? '').slice(0, 64);
+    const avatar_url = String(verifiedUser?.photo_url ?? req.body.avatar_url ?? '').slice(0, 512);
+    const about = String(req.body.about ?? '').slice(0, 500);
 
     if (!telegram_id) {
       return res.status(400).json({ error: 'Не передан Telegram ID' });
