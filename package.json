@@ -1,9 +1,10 @@
 {
-  "name": "montenegro-marketplace-mini-app",
+  "name": "violet-marketplace",
   "version": "1.0.0",
   "description": "Telegram Mini App Marketplace for Montenegro",
   "main": "backend/server.js",
   "scripts": {
+    "test": "node --test tests/security.test.js",
     "start": "node backend/server.js",
     "dev": "nodemon backend/server.js",
     "bot": "node bot.js",
