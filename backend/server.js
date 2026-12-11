@@ -20,14 +20,65 @@ const Listing = require('./models/Listing');
 const Service = require('./models/Service');
 const AppSettings = require('./models/AppSettings');
 
+const { securityHeaders } = require('./security/securityHeaders');
+const { telegramAuth, getAuthMode } = require('./security/telegramAuth');
+const { createRateLimiter } = require('./security/rateLimit');
+const { ownershipGuard } = require('./security/ownershipGuard');
+const { inputLimits } = require('./security/inputLimits');
+
 const app = express();
 const PORT = process.env.PORT || 3000;
 let serverInstance = null;
 let expiryInterval = null;
 
-app.use(cors());
-app.use(bodyParser.json({ limit: '50mb' }));
-app.use(bodyParser.urlencoded({ limit: '50mb', extended: true }));
+// --- Security middleware -------------------------------------------------
+app.disable('x-powered-by');
+app.set('trust proxy', 1); // Railway / reverse proxy: use the real client IP for rate limiting
+app.use(securityHeaders);
+
+// CORS: the Mini App is served from the same origin, so only WEBAPP_URL (and
+// localhost in development) may call the API from a browser.
+const allowedOrigins = new Set(
+  [process.env.WEBAPP_URL, ...(process.env.CORS_ORIGINS || '').split(',')]
+    .map((value) => {
+      try {
+        const raw = String(value || '').trim();
+        return raw ? new URL(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`).origin : '';
+      } catch (error) {
+        return '';
+      }
+    })
+    .filter(Boolean)
+);
+app.use(cors({
+  origin(origin, callback) {
+    if (!origin || allowedOrigins.has(origin)) return callback(null, true);
+    if (process.env.NODE_ENV !== 'production' && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) {
+      return callback(null, true);
+    }
+    return callback(null, false);
+  }
+}));
+
+// Body size limits: large JSON only where photos/videos are uploaded.
+const mediaJson = bodyParser.json({ limit: process.env.MEDIA_BODY_LIMIT || '50mb' });
+['/api/listings', '/api/services', '/api/reviews', '/api/reference'].forEach((prefix) => app.use(prefix, mediaJson));
+app.use(bodyParser.json({ limit: '1mb' }));
+app.use(bodyParser.urlencoded({ limit: '1mb', extended: false }));
+
+// Authentication and abuse protection for the REST API.
+app.use('/api', telegramAuth);
+app.use('/api', createRateLimiter({ name: 'api', windowMs: 60 * 1000, max: Number(process.env.RATE_LIMIT_PER_MINUTE) || 120 }));
+app.use('/api', createRateLimiter({
+  name: 'write',
+  windowMs: 60 * 1000,
+  max: Number(process.env.WRITE_RATE_LIMIT_PER_MINUTE) || 30,
+  methods: ['POST', 'PUT', 'PATCH', 'DELETE']
+}));
+app.use('/api/reports', createRateLimiter({ name: 'reports', windowMs: 60 * 60 * 1000, max: 20, methods: ['POST'] }));
+app.use('/api', ownershipGuard({ exemptPaths: ['/telegram/webhook'] }));
+app.use('/api', (req, res, next) => (req.path.startsWith('/telegram/webhook') ? next() : inputLimits(req, res, next)));
+console.log(`Telegram Mini App auth mode: ${getAuthMode()}`);
 app.use(express.static(path.join(__dirname, '../frontend')));
 
 app.use('/api/users', userRoutes);
