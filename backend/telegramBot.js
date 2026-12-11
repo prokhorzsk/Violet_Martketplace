@@ -33,7 +33,7 @@ const SERVICE_PUBLICATION_PLANS = {
   month: { days: 60, stars: 100, label: '2 месяца' }
 };
 const HERO_AD_SETTING_KEY = 'hero_ad';
-const DEFAULT_CHANNEL_ID = '-1003793027909';
+const DEFAULT_CHANNEL_ID = ''; // set TELEGRAM_CHANNEL_ID in .env
 const FORBIDDEN_WORDS_KEY = 'forbidden_publication_words';
 
 function getWebAppUrl() {
