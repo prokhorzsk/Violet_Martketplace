@@ -9,6 +9,21 @@ const { getAdminTelegramIds, isAdminTelegramId } = require('./middleware/auth');
 const { isCloudinaryConfigured, uploadImages } = require('./utils/cloudinary');
 
 const WEBHOOK_PATH = '/api/telegram/webhook';
+const crypto = require('crypto');
+
+// Secret token Telegram sends in X-Telegram-Bot-Api-Secret-Token with every webhook update.
+// Set TELEGRAM_WEBHOOK_SECRET explicitly or it is derived from the bot token.
+function getWebhookSecret() {
+  const configured = String(process.env.TELEGRAM_WEBHOOK_SECRET || '').trim();
+  if (configured) return configured;
+  return crypto.createHash('sha256').update(`webhook:${process.env.BOT_TOKEN || ''}`).digest('hex').slice(0, 64);
+}
+
+function isValidWebhookSecret(received) {
+  const expected = Buffer.from(getWebhookSecret());
+  const actual = Buffer.from(String(received || ''));
+  return expected.length === actual.length && crypto.timingSafeEqual(expected, actual);
+}
 
 let botInstance = null;
 let botMode = 'disabled';
@@ -769,7 +784,10 @@ function registerHandlers(bot) {
     const promotion = parsePromotionPayload(query.invoice_payload);
     const servicePublication = parseServicePublicationPayload(query.invoice_payload);
 
-    if (!promotion && !servicePublication) {
+    const expectedStars = promotion?.stars ?? servicePublication?.stars;
+    const amountMatches = query.currency === 'XTR' && Number(query.total_amount) === Number(expectedStars);
+
+    if ((!promotion && !servicePublication) || !amountMatches) {
       await bot.answerPreCheckoutQuery(query.id, false, {
         error_message: 'Не удалось проверить данные платежа'
       });
@@ -786,6 +804,12 @@ function registerHandlers(bot) {
       const payment = msg.successful_payment;
       const promotion = parsePromotionPayload(payment?.invoice_payload);
       const servicePublication = parseServicePublicationPayload(payment?.invoice_payload);
+      const paidStars = Number(payment?.total_amount);
+      const expectedStars = Number(promotion?.stars ?? servicePublication?.stars);
+      if (payment?.currency !== 'XTR' || paidStars !== expectedStars) {
+        console.warn('Ignoring payment with unexpected currency or amount', payment?.currency, paidStars);
+        return;
+      }
 
       if (servicePublication) {
         const expiresAt = await Service.activatePublication(
@@ -876,6 +900,11 @@ function registerWebhookRoute(app) {
         return;
       }
 
+      if (!isValidWebhookSecret(req.get('x-telegram-bot-api-secret-token'))) {
+        res.sendStatus(401);
+        return;
+      }
+
       const updateId = req.body?.update_id || 'unknown';
       const updateType = Object.keys(req.body || {}).find((key) => key !== 'update_id') || 'unknown';
       botDiagnostics.lastWebhookUpdateAt = new Date().toISOString();
@@ -942,7 +971,8 @@ async function startTelegramBot(options = {}) {
       const webhookUrl = new URL(WEBHOOK_PATH, `${getWebAppUrl().replace(/\/$/, '')}/`).toString();
       botDiagnostics.webhookUrl = webhookUrl;
       await botInstance.setWebHook(webhookUrl, {
-        drop_pending_updates: true
+        drop_pending_updates: true,
+        secret_token: getWebhookSecret()
       });
       const webhookInfo = await botInstance.getWebHookInfo().catch((error) => {
         botDiagnostics.lastError = error.message;
